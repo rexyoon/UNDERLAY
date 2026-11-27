@@ -1,7 +1,13 @@
 # PROGRESS
 
 ## 현재 Phase
-Phase 0 (준비) — 2026-11-26 승인. 완료 조건 4개 중 3개 확인, 남은 것은 C++ 코드를 포함한 커밋을 push한 뒤 CI 초록불 확인
+Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 진행 중
+- 결정 (2026-11-26, 계획 승인 때):
+  1. StringConvert: 잘못된 입력은 예외 없이 U+FFFD로 바꾼다
+  2. LayoutDetectorTest 경우: CLASSIC→Classic, RAISED→Raised, Progman 없음→Unknown, 아이콘 호스트 뒤 WorkerW 없음→Unknown
+  3. D3D 스파이크: 사용자가 직접 친다, 위치 BE/src/spike/, CMake에서 따로 켠다
+  4. 종료 시 복구: SPI_GETDESKWALLPAPER로 읽은 같은 경로를 SPI_SETDESKWALLPAPER로 다시 적용 (레지스트리 저장 플래그 없음) — 승인됨
+- 이전: Phase 0 (준비) — 2026-11-26 **완료** (커밋 518ab6e, CI success)
 
 ## 완료
 - 2026-11-26 킥오프: CLAUDE.md, .claude/settings.json, .claude/hooks/typing-mode.mjs, docs/spec/ (01~07 + questions.md), docs/prompts/ (phase-0~9, always, checklist), docs/PROGRESS.md, docs/TYPING_LOG.md, docs/adr/
@@ -23,15 +29,35 @@ Phase 0 (준비) — 2026-11-26 승인. 완료 조건 4개 중 3개 확인, 남�
 - 2026-11-26 Phase 0 완료 조건 확인:
   - [x] Visual Studio에서 BE 폴더 열고 F5 → 빈 창이 뜨고 닫힌다 (사용자 확인)
   - [x] ctest 3/3 통과 · %LOCALAPPDATA%\UNDERLAY\logs\underlay.log 생성 (started / starting / main window created / destroyed / exiting, 종료 코드 0)
-  - [ ] CI 초록불 — ee6f194(C++ 코드 없이 테스트 타깃만)는 success. C++ 코드를 포함한 커밋은 push 후 확인
+  - [x] CI 초록불 — 518ab6e(C++ 5파일 포함) GitHub Actions run 45759330150 success
   - [x] 훅 확인: src에 새 .cpp 쓰기 시도가 Write·Bash·PowerShell 모두 막힘 (킥오프 때 확인)
   - [x] TYPING_LOG.md에 이번 Phase 파일 5개 기록
 
 ## 진행 중
-- Phase 0 커밋 → push → CI 확인
+- Phase 1 단위 1 (core 도구):
+  - [1/18] core/ThrowIfFailed.h — 작성 완료, 대조 결과 코드 차이 없음 (주석 생략)
+  - [2/18] core/StringConvert.h — 작성 완료, 대조 결과 코드 차이 없음 (주석 생략)
+  - [3/18] core/StringConvert.cpp — 작성 완료, 대조 결과 차이 없음. Claude: CMake core 목록 추가, tests/StringConvertTest.cpp(7개) → 빌드 경고 0, ctest 10/10 통과
+  - [4/18] core/Win32Handle.h — 작성 완료, 8줄 `perator()` → "고쳐줘"로 수정 (2026-11-27). 아직 include하는 곳이 없어 컴파일 확인은 단위 5에서
+- Phase 1 단위 2 (감지)·단위 3 (진짜 창 트리) **완료** (2026-11-27): [5/18] IWindowTree.h, [6/18] LayoutDetector.h, [7/18] LayoutDetector.cpp, [8/18] Win32WindowTree.h, [9/18] Win32WindowTree.cpp + Main.cpp 시작 진단 diff (승인 → Claude가 적용)
+  - 대조 차이 9곳 (LayoutDetector.cpp:20 `;`, Win32WindowTree.h:6·10·11·12·14·15 — IntelliSense 자동 완성 포함, Win32Handle.h:8) → "고쳐줘"로 Claude가 수정
+  - Claude: tests/FakeWindowTree.h, tests/LayoutDetectorTest.cpp(5개), CMake에 underlay_desktop 정적 라이브러리·desktop 테스트 추가
+  - 빌드 경고 0 → ctest 15/15 통과 (Smoke 3, StringConvert 7, LayoutDetector 5)
+  - underlay.exe 실행 로그: `desktop layout: RAISED`. Progman ex=0x00200080(NOREDIRECTIONBITMAP 포함), 자식 SHELLDLL_DefView → SysListView32, rect (-2560,0)-(2560,1440) = 모니터 2대. Progman 안 WorkerW는 아직 없음(0x052C를 보내기 전이라 정상, 단위 4에서 확인). 최상위 WorkerW 15개는 모두 136×39 숨김 창
+  - Claude 도구 프로세스에서 Progman이 안 보였던 것은 샌드박스 탓으로 판단 (실제 앱에서는 보임)
+
+- Phase 1 단위 4 (바탕화면에 붙이기) 제시함 (2026-11-27): [10/19] desktop/DesktopHost.h(39), [11/19] desktop/DesktopHost.cpp(109), [12/19] desktop/DesktopHostCheck.cpp(42) + MainWindow.cpp·Main.cpp diff (2026-11-27 "diff 승인" → Claude가 적용, 초안과 동일. 세 파일 타이핑 대기)
+  - 결정 (2026-11-27): DesktopHost.cpp가 143줄이라 붙이기 / 점검·복구 두 파일로 나눔 → 전체 18 → 19파일. Main.cpp에 DesktopHost를 임시 연결(단위 5에서 App으로 옮김), 그때까지 종료는 Shift+F5
+  - 작성 완료 (2026-11-27): DesktopHost.cpp 코드 차이 없음(주석 생략). DesktopHost.h 3곳(8·10 `DescktopHost`, 15 `DestroyAcceleratorTable layout`), DesktopHostCheck.cpp 4곳(2 `spdlog.spdlog.h`, 6 `patrent_`, 11 `window_->unused`, 34 로그 오타) → "고쳐줘"로 Claude가 수정
+  - Claude: CMake desktop 목록에 세 파일, underlay.exe에 Msimg32 → 빌드 경고 0, ctest 15/15 통과
+  - F5 실행 4번 (2026-11-27 15:12~15:17): 모두 `attached: layout RAISED, parent 0x10148`. 첫 실행만 `sent 0x052C to Progman`(그 뒤엔 WorkerW가 이미 있어 생략 — 의도대로)
+  - 창 트리 확인: UnderlayMainWindow가 Progman의 자식, visible, rect (0,0)-(2560,1440) = 주 모니터
+  - 알게 된 것: Claude 도구 프로세스는 MSIX 가상화 때문에 %LOCALAPPDATA%\UNDERLAY를 사본으로 본다 → 진짜 로그는 `\\localhost\C$\Users\<이름>\AppData\Local\UNDERLAY\logs`로 읽음
+  - 관찰: 이전 디버그 세션의 underlay.exe가 남아 2개가 동시에 붙어 있었음 → 단위 5 SingleInstance가 막을 것
+  - [x] 사용자 눈 확인 (2026-11-27): 주 모니터 아이콘 뒤 그라데이션 보임, 아이콘 클릭·드래그 정상 → **단위 4 완료**
 
 ## 다음 할 일
-- CI 초록불 확인 → Phase 0 완료 표시 → Phase 1 실행 계획 (docs/prompts/phase-1.md)
+- 단위 5~6: SingleInstance·TrayIcon·App(+Main diff) → D3D 스파이크 + ADR 004
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것
@@ -39,3 +65,4 @@ Phase 0 (준비) — 2026-11-26 승인. 완료 조건 4개 중 3개 확인, 남�
 
 ## 백로그
 - Main.cpp: `GetMessage` → `GetMessageW`로 맞추기, 로그 문구 `(code{})` 띄어쓰기 (동작 영향 없음)
+- 크래시 때 처리되지 않은 예외 필터로 바탕화면 복구 + 다음 실행 때 한 번 더 정리 (03-desktop 표, Phase 1 범위 밖)

@@ -8,4 +8,16 @@
 | 2026-11-26 | BE/src/core/Log.cpp | 54 | 익명 네임스페이스(파일 안 전용), Windows가 준 메모리를 `CoTaskMemFree`로 돌려주기, `std::filesystem::path`의 `/` 연산자, `constexpr` |
 | 2026-11-26 | BE/src/app/MainWindow.h | 21 | `explicit` 생성자, `= delete`로 복사 막기, 멤버 기본값(`= nullptr`), `static` 멤버 함수(WndProc) |
 | 2026-11-26 | BE/src/app/MainWindow.cpp | 83 | 생성자 초기화 목록, RAII(소멸자가 창·클래스 정리), `this`를 `GWLP_USERDATA`에 묶는 패턴, `static_cast` vs `reinterpret_cast`, `switch` fall-through |
+| 2026-11-26 | BE/src/core/ThrowIfFailed.h | 20 | 헤더에 본문을 둘 때 `inline`(ODR), `[[noreturn]]`, `std::format`, HRESULT·`GetLastError`로 실패 알리기 |
+| 2026-11-26 | BE/src/core/StringConvert.h | 8 | `std::string_view`(빌려 보기, 소유하지 않음), 헤더에서 Windows 헤더 숨기기 |
+| 2026-11-26 | BE/src/core/StringConvert.cpp | 54 | Win32 "두 번 부르기"(길이 묻기 → 채우기), `size_t`↔`int` 경계와 `numeric_limits`, 쓰기 가능한 `data()`, NUL 대신 길이로 넘기기 |
 | 2026-11-26 | BE/src/app/Main.cpp | 37 | `wWinMain`, 메시지 루프, 스택 객체의 수명(스코프 끝에서 소멸), 이름 없는 매개변수(C4100 회피), 예외를 `const&`로 잡기 |
+| 2026-11-27 | BE/src/core/Win32Handle.h | 23 | `unique_ptr` + 사용자 삭제자(함수 객체 `operator()`), `std::remove_pointer_t`, `using` 타입 별칭, `noexcept` (8줄 `perator` "고쳐줘"로 수정) |
+| 2026-11-27 | BE/src/desktop/IWindowTree.h | 19 | 순수 가상 함수(`= 0`)로 만든 인터페이스, 가상 소멸자, `operator== = default`, `inline constexpr` 상수 |
+| 2026-11-27 | BE/src/desktop/LayoutDetector.h | 9 | `enum class`(범위 있는 열거형), 인터페이스를 `const&`로 받기 |
+| 2026-11-27 | BE/src/desktop/LayoutDetector.cpp | 22 | `std::optional`의 `if (!opt)`·`*opt`·`has_value()`, `switch` 뒤 기본 반환 (20줄 `;` "고쳐줘"로 수정) |
+| 2026-11-27 | BE/src/desktop/Win32WindowTree.h | 18 | `final`·`override`, `static` 변환 함수, 집합체 중괄호 초기화 `WindowRef{...}`, `reinterpret_cast` (6·10·11·12·14·15줄 "고쳐줘"로 수정 — IntelliSense 자동 완성 주의) |
+| 2026-11-27 | BE/src/desktop/Win32WindowTree.cpp | 99 | `EnumWindows` 콜백에 캡처 없는 람다 + `LPARAM` 상태 포인터, `FindWindowExW`, `GetWindowLongPtrW`, 재귀 함수로 창 트리 훑기 |
+| 2026-11-27 | BE/src/desktop/DesktopHost.h | 30 | 한 클래스를 두 .cpp에 나눠 정의(링커가 합침), 빌린 `HWND`의 주인·수명, `static` 멤버는 정의 쪽에서 `static` 생략 (8·10·15줄 "고쳐줘"로 수정 — 15줄은 IntelliSense가 `DestroyAcceleratorTable`로 바꿈) |
+| 2026-11-27 | BE/src/desktop/DesktopHost.cpp | 95 | `if` 조건 안에서 변수 선언, `& ~static_cast<LONG_PTR>(...)` 비트 끄기, `MapWindowPoints`로 RECT(=POINT 2개) 좌표 바꾸기, `SetWindowPos`의 insertAfter로 Z 순서 정하기 (차이 없음, 주석 생략) |
+| 2026-11-27 | BE/src/desktop/DesktopHostCheck.cpp | 36 | `const` 멤버 함수는 선언·정의 둘 다 `const`, `GetAncestor(GA_PARENT)` vs `GetParent`, 쓰기 가능한 `std::wstring::data()` (2·6·11·34줄 "고쳐줘"로 수정 — 11줄은 `HWND__::unused` 자동 완성) |
