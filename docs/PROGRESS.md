@@ -56,13 +56,41 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 진행 중
   - 관찰: 이전 디버그 세션의 underlay.exe가 남아 2개가 동시에 붙어 있었음 → 단위 5 SingleInstance가 막을 것
   - [x] 사용자 눈 확인 (2026-11-27): 주 모니터 아이콘 뒤 그라데이션 보임, 아이콘 클릭·드래그 정상 → **단위 4 완료**
 
+- Phase 1 단위 1~4 커밋 74ff63a (2026-11-27, push는 Phase 끝에)
+- Phase 1 단위 5 (앱 뼈대) 제시함 (2026-11-27): [13/20] app/SingleInstance.h(23), [14/20] SingleInstance.cpp(38), [15/20] TrayIcon.h(31), [16/20] TrayIcon.cpp(81), [17/20] App.h(45), [18/20] App.cpp(72), [19/20] AppMessages.cpp(66) + Main.cpp·MainWindow.cpp diff (승인 대기)
+  - 결정 (2026-11-27): App.cpp가 합치면 약 128줄이라 App.cpp / AppMessages.cpp로 나눔 → 전체 19 → 20파일 (D3D 스파이크는 [20/20])
+  - 설계: 보이지 않는 최상위 "제어 창"이 트레이·TaskbarCreated·5초 타이머·두 번째 실행 알림(HWND_BROADCAST + 등록 메시지)을 받는다. 배경 창은 탐색기가 없애도 앱이 꺼지지 않게 MainWindow의 PostQuitMessage를 뺀다(diff). 시작 때 붙이기 실패는 예외(오류 창), 실행 중 실패는 5초마다 다시 시도
+  - Claude가 한 것: resources/resource.h(IDR_TRAY_MENU, ID_TRAY_PAUSE, ID_TRAY_EXIT), app.rc(트레이 메뉴, `#pragma code_page(65001)`로 한글 메뉴) → rc 컴파일 확인
+  - "diff 승인" → Claude가 Main.cpp·MainWindow.cpp에 적용 (초안과 동일)
+  - 작성 완료 (2026-11-27): AppMessages.cpp 완전히 같음, 4파일은 주석 생략·띄어쓰기만. 코드 차이 2곳(SingleInstance.h:10 `()l`, App.h:19 `int Run;`) → "고쳐줘"로 Claude가 수정
+  - Claude: CMake app 목록에 7파일. Visual Studio가 새 파일을 underlay_core·underlay_desktop·underlay_tests·underlay.exe에 따옴표 경로로 자동 추가해 둔 것을 걷어냄(core·tests에 들어가 `resource.h`를 못 찾음)
+  - 빌드: 6개 .cpp 컴파일 경고 0, ctest 15/15 통과. underlay.exe 링크만 LNK1168로 실패 — 지난 F5의 underlay.exe(PID 34608, 부모 devenv.exe)가 디버거에 붙은 채 남아 있었음 → 사용자 요청으로 Claude가 Stop-Process → 다시 빌드 통과(경고 0), ctest 15/15. TYPING_LOG 7줄 기록
+  - 사용자 F5 실행 4번(2026-11-27 17:49·17:50·17:56·17:58): 모두 `tray icon added` → `attached: layout RAISED`까지 기록, 종료 기록은 없음 (Shift+F5 등 강제 종료로 판단 — 소멸자가 안 돌아 로그·복구 없음)
+  - Claude 직접 확인 (2026-11-30, 도구에서 실행 → 로그는 MSIX 가상화 사본에 남음):
+    - [x] 30초 넘게 살아 있음(5초 자기 점검이 실패 없이 돎)
+    - [x] 제어 창(UnderlayControlWindow)에 WM_COMMAND ID_TRAY_EXIT → `exit chosen from tray menu` → `detached, wallpaper re-applied` → `main window destroyed` → `exiting (code0)`
+    - [x] 두 번째 실행 → `already running: notified the existing instance, exiting`(종료 코드 0), 기존 앱 `second instance was started`
+  - 트레이 메뉴 문제 (2026-11-30, 진단 diff 3번 승인 → Claude 적용):
+    - 아이콘이 숨겨진 아이콘 칸(`^`)에 들어감(Windows 11 기본, `IsPromoted` 비어 있음, 사용자가 꺼낼 수 없음)
+    - 클릭은 버전 4로 정상 도착(0x7B WM_CONTEXTMENU, 0x400 NIN_SELECT). 메뉴는 떴지만 커서 바로 위에 떠서 `^` 칸과 겹침 → 그 칸이 마우스 클릭을 가로채 `command 0` (키보드 ↑ Enter로는 40002)
+    - 고침: TrayIcon::ShowMenu가 `TPM_RETURNCMD`로 고른 ID를 받아 WM_COMMAND를 직접 보내고, `WindowFromPoint`+`GetAncestor(GA_ROOT)`로 커서 밑 창 영역을 `TPMPARAMS::rcExclude`에 넣어 `TPM_VERTICAL`로 비켜 띄움. `NIM_SETVERSION` 실패 경고, `tray callback`·`tray menu` 진단 로그 추가
+    - [x] 11:23 마우스로 "종료" → `avoid (2245,1238)-(2479,1392)`(= `^` 칸), `command 40002` → `exit chosen` → `detached, wallpaper re-applied` → `exiting (code0)`
+  - [x] 탐색기 재시작 (11:27): 5초 점검이 먼저 `self-check: parent changed` → 다시 붙임(새 Progman 0x203A0, `sent 0x052C`), 4초 뒤 `TaskbarCreated` → 트레이 다시 추가 + 한 번 더 붙임 → 마우스 "종료"로 정상 종료
+  - 진단 로그 두 줄(`tray callback`, `tray menu`)을 debug로 낮춤 ("diff 승인" → Claude 적용) → 빌드 경고 0, ctest 15/15
+  - **단위 5 완료** (2026-11-30). 남은 작은 확인: 두 번 실행 때 풍선이 화면에 보이는지(알림 도착은 로그로 확인)
+- 알게 된 것: Visual Studio에서 "새 항목 추가"로 파일을 만들면 CMakeLists.txt의 여러 타깃에 자동으로 끼워 넣는다 → 작성 완료 때 CMake diff도 확인
+
 ## 다음 할 일
-- 단위 5~6: SingleInstance·TrayIcon·App(+Main diff) → D3D 스파이크 + ADR 004
+- 단위 5 커밋 (승인 후)
+- 단위 6: [20/20] D3D 스파이크(BE/src/spike/, CMake 옵션) + ADR 004
+- Phase 1 완료 보고 → 커밋 → origin main push
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것
 - (없음)
 
 ## 백로그
-- Main.cpp: `GetMessage` → `GetMessageW`로 맞추기, 로그 문구 `(code{})` 띄어쓰기 (동작 영향 없음)
+- Main.cpp: 로그 문구 `(code{})` 띄어쓰기 (동작 영향 없음. `GetMessage` → `GetMessageW`는 단위 5에서 루프가 App::Run으로 옮겨 가며 해결)
+- 탐색기 재시작 때 5초 점검과 TaskbarCreated가 둘 다 Reattach해서 두 번 붙이고 배경도 두 번 다시 적용함 (동작 문제 없음. 이미 건강하면 TaskbarCreated에서는 트레이만 다시 추가하도록)
+- MainWindow::WndProc도 App처럼 콜백 경계에서 예외를 잡아 로그하기, 쓰이지 않게 된 MainWindow::Show 정리
 - 크래시 때 처리되지 않은 예외 필터로 바탕화면 복구 + 다음 실행 때 한 번 더 정리 (03-desktop 표, Phase 1 범위 밖)

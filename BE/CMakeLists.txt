@@ -84,6 +84,13 @@ endif()
 set(UNDERLAY_APP_FILES
     src/app/MainWindow.h
     src/app/MainWindow.cpp
+    src/app/SingleInstance.h
+    src/app/SingleInstance.cpp
+    src/app/TrayIcon.h
+    src/app/TrayIcon.cpp
+    src/app/App.h
+    src/app/App.cpp
+    src/app/AppMessages.cpp
     src/app/Main.cpp
 )
 underlay_missing_files(app_missing ${UNDERLAY_APP_FILES})

@@ -21,3 +21,10 @@
 | 2026-11-27 | BE/src/desktop/DesktopHost.h | 30 | 한 클래스를 두 .cpp에 나눠 정의(링커가 합침), 빌린 `HWND`의 주인·수명, `static` 멤버는 정의 쪽에서 `static` 생략 (8·10·15줄 "고쳐줘"로 수정 — 15줄은 IntelliSense가 `DestroyAcceleratorTable`로 바꿈) |
 | 2026-11-27 | BE/src/desktop/DesktopHost.cpp | 95 | `if` 조건 안에서 변수 선언, `& ~static_cast<LONG_PTR>(...)` 비트 끄기, `MapWindowPoints`로 RECT(=POINT 2개) 좌표 바꾸기, `SetWindowPos`의 insertAfter로 Z 순서 정하기 (차이 없음, 주석 생략) |
 | 2026-11-27 | BE/src/desktop/DesktopHostCheck.cpp | 36 | `const` 멤버 함수는 선언·정의 둘 다 `const`, `GetAncestor(GA_PARENT)` vs `GetParent`, 쓰기 가능한 `std::wstring::data()` (2·6·11·34줄 "고쳐줘"로 수정 — 11줄은 `HWND__::unused` 자동 완성) |
+| 2026-11-27 | BE/src/app/SingleInstance.h | 15 | `unique_ptr` 멤버가 있으면 복사가 저절로 막힘(`= delete` 없이), `static` 멤버 함수 (10줄 `()l` "고쳐줘"로 수정) |
+| 2026-11-27 | BE/src/app/SingleInstance.cpp | 32 | 이름 있는 뮤텍스 `CreateMutexW` + `ERROR_ALREADY_EXISTS`, `GetLastError`는 바로 읽기, 함수 안 `static` 한 번 초기화(Kotlin `by lazy`) (차이 없음, 주석 생략) |
+| 2026-11-27 | BE/src/app/TrayIcon.h | 22 | `<shellapi.h>`는 `WIN32_LEAN_AND_MEAN`이 빼서 따로 include, 빌린 `HWND`·`HICON` (차이 없음, 주석 생략) |
+| 2026-11-27 | BE/src/app/TrayIcon.cpp | 73 | `Shell_NotifyIconW` ADD·DELETE·MODIFY·SETVERSION, 비트 OR 플래그, `wcscpy_s` 배열 오버로드, `LoadMenuW`↔`DestroyMenu` 짝 (차이 없음, 주석 생략) |
+| 2026-11-27 | BE/src/app/App.h | 38 | `static constexpr` 클래스 상수(Kotlin `const val`), 멤버 선언 순서 = 생성 순서·소멸은 역순 (19줄 `int Run;` → 멤버 변수가 됨, "고쳐줘"로 수정) |
+| 2026-11-27 | BE/src/app/App.cpp | 67 | 생성자 예외 시 소멸자는 안 불리고 다 만든 멤버만 정리, 소멸자에서 `reset()`으로 순서 직접 정하기, 대입은 오른쪽 먼저 계산 (차이 없음, 주석 생략) |
+| 2026-11-27 | BE/src/app/AppMessages.cpp | 66 | 콜백 경계에서 `try/catch`, 등록 메시지는 실행 중 정해져 `case`에 못 씀 → `if` 먼저, `LOWORD(lParam)` (차이 없음) |

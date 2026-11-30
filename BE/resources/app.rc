@@ -1,9 +1,22 @@
-// UNDERLAY resource script (ASCII only: rc.exe reads it in the ANSI code page).
+// UNDERLAY resource script. Saved as UTF-8 (no BOM); the code_page pragma below lets rc.exe read Korean menu text.
 // The manifest is added by CMake as app.manifest - do not add RT_MANIFEST here (duplicate).
 #include <winres.h>
 #include "resource.h"
 
+#pragma code_page(65001)
+
 IDI_APP_ICON ICON "app.ico"
+
+// Tray icon right-click menu (TrayIcon::ShowMenu shows submenu 0)
+IDR_TRAY_MENU MENU
+BEGIN
+    POPUP "tray"
+    BEGIN
+        MENUITEM "일시정지 (준비 중)", ID_TRAY_PAUSE, GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM "종료", ID_TRAY_EXIT
+    END
+END
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION 0,1,0,0

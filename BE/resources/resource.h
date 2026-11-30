@@ -3,3 +3,8 @@
 #pragma once
 
 #define IDI_APP_ICON 101
+
+// Tray menu
+#define IDR_TRAY_MENU 201
+#define ID_TRAY_PAUSE 40001
+#define ID_TRAY_EXIT 40002

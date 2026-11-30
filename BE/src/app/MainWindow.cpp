@@ -90,7 +90,7 @@ LRESULT MainWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             spdlog::info("main window destroyed");
             SetWindowLongPtrW(hwnd_, GWLP_USERDATA, 0);
             hwnd_ = nullptr;  // 창은 이미 사라지는 중: 소멸자가 두 번 닫지 않게
-            PostQuitMessage(0);
+            // 앱 종료는 App이 정한다. 탐색기가 재시작하면 이 창이 부모와 함께 사라지는데, 그때 앱이 꺼지면 안 된다
             return 0;
         default:
             return DefWindowProcW(hwnd_, message, wParam, lParam);
