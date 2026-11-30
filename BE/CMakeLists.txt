@@ -107,6 +107,20 @@ else()
     target_link_libraries(underlay PRIVATE underlay_desktop Msimg32)
 endif()
 
+# ── underlay_spike.exe: Phase 1 검증 스파이크 (D3D 스왑체인이 바탕화면에 보이는지). 평소엔 꺼 둔다 ──
+# 켜기: cmake --preset windows-debug -DUNDERLAY_BUILD_SPIKE=ON
+option(UNDERLAY_BUILD_SPIKE "Build the Phase 1 Direct3D spike (underlay_spike.exe)" OFF)
+if(UNDERLAY_BUILD_SPIKE)
+    underlay_missing_files(spike_missing src/spike/D3DSpike.cpp)
+    if(spike_missing OR NOT TARGET underlay_desktop)
+        message(STATUS "[타이핑 모드] underlay_spike 건너뜀 — 아직 없는 파일: ${spike_missing}")
+    else()
+        add_executable(underlay_spike WIN32 src/spike/D3DSpike.cpp resources/app.manifest)
+        # d3d11·dxgi: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
+        target_link_libraries(underlay_spike PRIVATE underlay_desktop d3d11 dxgi)
+    endif()
+endif()
+
 # ── underlay_tests: GoogleTest ──
 enable_testing()
 include(GoogleTest)

@@ -28,3 +28,4 @@
 | 2026-11-27 | BE/src/app/App.h | 38 | `static constexpr` 클래스 상수(Kotlin `const val`), 멤버 선언 순서 = 생성 순서·소멸은 역순 (19줄 `int Run;` → 멤버 변수가 됨, "고쳐줘"로 수정) |
 | 2026-11-27 | BE/src/app/App.cpp | 67 | 생성자 예외 시 소멸자는 안 불리고 다 만든 멤버만 정리, 소멸자에서 `reset()`으로 순서 직접 정하기, 대입은 오른쪽 먼저 계산 (차이 없음, 주석 생략) |
 | 2026-11-27 | BE/src/app/AppMessages.cpp | 66 | 콜백 경계에서 `try/catch`, 등록 메시지는 실행 중 정해져 `case`에 못 씀 → `if` 먼저, `LOWORD(lParam)` (차이 없음) |
+| 2026-11-30 | BE/src/spike/D3DSpike.cpp | 94 | COM과 `ComPtr`(참조 횟수, 선언 역순 Release), 출력 인자 `&ptr` vs 빌려주기 `.Get()`, `IID_PPV_ARGS`, D3D11 장치·컨텍스트·플립 스왑체인·RTV, `PeekMessageW` 루프와 `Present(1, 0)` (19·30·32~33·46·50·51·58·60·62·68줄 "고쳐줘"로 수정 — 32~33줄 여분의 `}`가 함수를 일찍 닫음, 62줄 `&&`) |

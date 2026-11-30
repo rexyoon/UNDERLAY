@@ -1,7 +1,8 @@
 # PROGRESS
 
 ## 현재 Phase
-Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 진행 중
+Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **완료** (M1 "아이콘 뒤에 색이 깔린다" 달성)
+- 다음: Phase 2 (docs/prompts/phase-2.md) — 실행 계획부터
 - 결정 (2026-11-26, 계획 승인 때):
   1. StringConvert: 잘못된 입력은 예외 없이 U+FFFD로 바꾼다
   2. LayoutDetectorTest 경우: CLASSIC→Classic, RAISED→Raised, Progman 없음→Unknown, 아이콘 호스트 뒤 WorkerW 없음→Unknown
@@ -32,8 +33,20 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 진행 중
   - [x] CI 초록불 — 518ab6e(C++ 5파일 포함) GitHub Actions run 45759330150 success
   - [x] 훅 확인: src에 새 .cpp 쓰기 시도가 Write·Bash·PowerShell 모두 막힘 (킥오프 때 확인)
   - [x] TYPING_LOG.md에 이번 Phase 파일 5개 기록
+- 2026-11-30 **Phase 1 완료 보고**
+  - 직접 친 C++ 20파일 (core 4, desktop 8, app 7, spike 1) + Main.cpp·MainWindow.cpp는 승인한 diff로 수정. 모두 TYPING_LOG에 기록
+  - Claude가 만든 것: tests/StringConvertTest.cpp(7), tests/FakeWindowTree.h, tests/LayoutDetectorTest.cpp(5), CMake(underlay_desktop, 앱 목록, `UNDERLAY_BUILD_SPIKE` 옵션), 트레이 메뉴 리소스(app.rc·resource.h), ADR 004
+  - 완료 조건:
+    - [x] 아이콘 뒤 그라데이션, 아이콘 클릭·드래그 정상 (2026-11-27 사용자 확인)
+    - [x] 디버그 로그에 감지 구조(RAISED)와 창 트리
+    - [x] 탐색기 재시작 → 5초 안에 다시 보임(실제 약 1초), 트레이 아이콘 복구 (2026-11-30 11:27)
+    - [x] 트레이 "종료" → 원래 배경, 잔상 없음 (`detached, wallpaper re-applied`)
+    - [x] LayoutDetectorTest 5, StringConvertTest 7 통과 (ctest 15/15, 경고 0)
+    - [x] Direct3D 스파이크 결과 기록 → docs/adr/004-hwnd-flip-swapchain.md (RAISED에서 HWND 플립 스왑체인 보임, 751프레임/10초, DComp 불필요)
+  - 확인 못 한 것: 두 번 실행 때 풍선 알림이 화면에 보이는지(알림 도착은 로그로 확인), CLASSIC 구조(이 PC에 없음)
+  - 커밋: 74ff63a(단위 1~4), 89c472f(단위 5), Phase 1 마무리 커밋(단위 6·ADR 004) — push 후 CI 확인
 
-## 진행 중
+## Phase 1 진행 기록
 - Phase 1 단위 1 (core 도구):
   - [1/18] core/ThrowIfFailed.h — 작성 완료, 대조 결과 코드 차이 없음 (주석 생략)
   - [2/18] core/StringConvert.h — 작성 완료, 대조 결과 코드 차이 없음 (주석 생략)
@@ -80,10 +93,16 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 진행 중
   - **단위 5 완료** (2026-11-30). 남은 작은 확인: 두 번 실행 때 풍선이 화면에 보이는지(알림 도착은 로그로 확인)
 - 알게 된 것: Visual Studio에서 "새 항목 추가"로 파일을 만들면 CMakeLists.txt의 여러 타깃에 자동으로 끼워 넣는다 → 작성 완료 때 CMake diff도 확인
 
+- 단위 6 제시함 (2026-11-30): [20/20] spike/D3DSpike.cpp(110) — 붙인 창에 HWND용 플립 스왑체인, 10초 동안 분홍/청록 1초 교대로 Present 후 스스로 종료. Claude: CMake `UNDERLAY_BUILD_SPIKE` 옵션(기본 OFF, d3d11·dxgi는 SDK 기본 라이브러리) → 초안 컴파일·링크 경고 0
+  - 작성 완료 (2026-11-30): 코드 차이 11곳(19 `uderlay`, 30·32~33 여분의 ThrowLastError와 `}`로 함수가 일찍 닫힘, 46·68 로그 문구, 50 `throwIfFailed`·`D3DD11`, 51 `nulltpr`, 58 `DXGI_USAGE_TARGET_OUTPUT`, 60 `desc/DXGI_SWAP_EFFECT`, 62 `&&swapChain`) → "고쳐줘"로 Claude가 수정
+  - Claude: `-DUNDERLAY_BUILD_SPIKE=ON`으로 구성 → underlay_spike.exe 빌드 경고 0, ctest 15/15. TYPING_LOG 기록
+  - 첫 실행은 Visual Studio 시작 항목이 underlay.exe라 본체가 떴음(스파이크 기록 없음) → 시작 항목 목록에 underlay_spike.exe가 안 보여 탐색기에서 실행
+  - [x] 2026-11-30 13:51 스파이크: `swap chain ready (flip discard, hwnd), layout RAISED` → `presented 751 frames in 10000 ms` → `detached, wallpaper re-applied`, 사용자 눈 확인 "색이 바뀌었어" → ADR 004 작성 → **단위 6 완료**
+- 단위 5 커밋 89c472f (2026-11-30)
+
 ## 다음 할 일
-- 단위 5 커밋 (승인 후)
-- 단위 6: [20/20] D3D 스파이크(BE/src/spike/, CMake 옵션) + ADR 004
-- Phase 1 완료 보고 → 커밋 → origin main push
+- Phase 1 마무리 커밋 (승인 후) → origin main push → CI 확인
+- Phase 2 실행 계획 (docs/prompts/phase-2.md)
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것
@@ -93,4 +112,5 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 진행 중
 - Main.cpp: 로그 문구 `(code{})` 띄어쓰기 (동작 영향 없음. `GetMessage` → `GetMessageW`는 단위 5에서 루프가 App::Run으로 옮겨 가며 해결)
 - 탐색기 재시작 때 5초 점검과 TaskbarCreated가 둘 다 Reattach해서 두 번 붙이고 배경도 두 번 다시 적용함 (동작 문제 없음. 이미 건강하면 TaskbarCreated에서는 트레이만 다시 추가하도록)
 - MainWindow::WndProc도 App처럼 콜백 경계에서 예외를 잡아 로그하기, 쓰이지 않게 된 MainWindow::Show 정리
+- 스파이크 옵션이 Visual Studio 시작 항목에 안 보임 (명령줄 캐시에만 켜져 있음). 필요하면 CMakePresets에 스파이크용 프리셋 추가
 - 크래시 때 처리되지 않은 예외 필터로 바탕화면 복구 + 다음 실행 때 한 번 더 정리 (03-desktop 표, Phase 1 범위 밖)
