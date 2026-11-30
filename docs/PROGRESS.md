@@ -44,7 +44,7 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
     - [x] LayoutDetectorTest 5, StringConvertTest 7 통과 (ctest 15/15, 경고 0)
     - [x] Direct3D 스파이크 결과 기록 → docs/adr/004-hwnd-flip-swapchain.md (RAISED에서 HWND 플립 스왑체인 보임, 751프레임/10초, DComp 불필요)
   - 확인 못 한 것: 두 번 실행 때 풍선 알림이 화면에 보이는지(알림 도착은 로그로 확인), CLASSIC 구조(이 PC에 없음)
-  - 커밋: 74ff63a(단위 1~4), 89c472f(단위 5), Phase 1 마무리 커밋(단위 6·ADR 004) — push 후 CI 확인
+  - 커밋: 74ff63a(단위 1~4), 89c472f(단위 5), ba02cf4(단위 6·ADR 004) — origin main push, CI 초록불 (GitHub Actions run 46356078904 success)
 
 ## Phase 1 진행 기록
 - Phase 1 단위 1 (core 도구):
@@ -101,8 +101,13 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
 - 단위 5 커밋 89c472f (2026-11-30)
 
 ## 다음 할 일
-- Phase 1 마무리 커밋 (승인 후) → origin main push → CI 확인
-- Phase 2 실행 계획 (docs/prompts/phase-2.md)
+- Phase 2 실행 계획 **승인** (2026-11-30): 직접 칠 19파일, 단위 8개. 결정 5개 모두 추천안 — 1) 트레이 "일시정지" 켬(단위 5) 2) MonitorWindow가 넘겨받으면 MainWindow 삭제(직전에 다시 확인) 3) 박자 방식은 실행 인자 `--pacing=vsync|primary|timer` 4) 기본 어댑터 + 로그 5) 테스트 기대값은 계획의 경우·숫자 그대로
+- Phase 2 단위 1 제시함 (2026-11-30): [1/19] core/CommandQueue.h(74). Claude: tests/CommandQueueTest.cpp(6개) → 초안과 함께 미리 돌려 6/6 통과, 경고 0. CMake 연결은 작성 완료 후
+- 사용자 요청 "하나씩 말고 여러 개" → 단위 2·3을 함께 제시 (2026-11-30): [2/19] monitor/MonitorInfo.h(29), [3/19] VirtualScreen.h(28), [4/19] VirtualScreen.cpp(53), [5/19] MonitorManager.h(22), [6/19] MonitorManager.cpp(69) + Main.cpp diff(시작 때 모니터 로그). Claude: tests/VirtualScreenTest.cpp(7개) → 초안으로 7/7 통과, 경고 0. 초안 프로브 결과: 모니터 2대, 가상 화면 (-2560,0)-(2560,1440), 둘 다 dpi 96, id는 `\\?\DISPLAY#SAM716E...`(주)·`SAM716D`(왼쪽) 인터페이스 경로
+  - "diff 승인" → Claude가 Main.cpp에 적용
+  - 작성 완료 (2026-11-30): CommandQueue.h·MonitorInfo.h·VirtualScreen.h·MonitorManager.h 코드 차이 없음. VirtualScreen.cpp 6곳(6 `)` 빠짐, 16 `;`, 17 `''`, 27 `)`, 33 `strtold`·34~37 `_Pre_unknown_` — IntelliSense), MonitorManager.cpp 로그 문구 2곳 → "고쳐줘"로 Claude가 수정
+  - Claude: CMake — Visual Studio가 다섯 타깃에 끼워 넣은 줄 제거, core 목록에 CommandQueue.h, `underlay_monitor` 라이브러리(Shcore), 앱이 underlay_monitor 링크, 테스트 2개 추가 → 빌드 경고 0, **ctest 28/28** (Smoke 3, StringConvert 7, CommandQueue 6, LayoutDetector 5, VirtualScreen 7). TYPING_LOG 6줄
+  - [x] F5 (15:44): `monitors: 2, virtual screen (-2560,0)-(2560,1440)` + 주(`SAM716E`, (0,0)-(2560,1440))·왼쪽(`SAM716D`, (-2560,0)-(0,1440)) 둘 다 dpi 96 → **단위 1~3 완료**
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것

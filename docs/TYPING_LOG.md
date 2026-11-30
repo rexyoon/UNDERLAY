@@ -29,3 +29,9 @@
 | 2026-11-27 | BE/src/app/App.cpp | 67 | 생성자 예외 시 소멸자는 안 불리고 다 만든 멤버만 정리, 소멸자에서 `reset()`으로 순서 직접 정하기, 대입은 오른쪽 먼저 계산 (차이 없음, 주석 생략) |
 | 2026-11-27 | BE/src/app/AppMessages.cpp | 66 | 콜백 경계에서 `try/catch`, 등록 메시지는 실행 중 정해져 `case`에 못 씀 → `if` 먼저, `LOWORD(lParam)` (차이 없음) |
 | 2026-11-30 | BE/src/spike/D3DSpike.cpp | 94 | COM과 `ComPtr`(참조 횟수, 선언 역순 Release), 출력 인자 `&ptr` vs 빌려주기 `.Get()`, `IID_PPV_ARGS`, D3D11 장치·컨텍스트·플립 스왑체인·RTV, `PeekMessageW` 루프와 `Present(1, 0)` (19·30·32~33·46·50·51·58·60·62·68줄 "고쳐줘"로 수정 — 32~33줄 여분의 `}`가 함수를 일찍 닫음, 62줄 `&&`) |
+| 2026-11-30 | BE/src/core/CommandQueue.h | 74 | 템플릿은 헤더에 전부, `std::mutex`+`lock_guard`(synchronized), `condition_variable::wait_for`와 조건 람다(가짜 깨어남), `unique_lock`, `std::move`로 주인 넘기기, `mutable`, CTAD (차이 없음, 주석 생략) |
+| 2026-11-30 | BE/src/monitor/MonitorInfo.h | 29 | 순수 로직용 `Rect`(windows.h 없이), C++20 `operator== = default`, 집합체 멤버 순서 (차이 없음) |
+| 2026-11-30 | BE/src/monitor/VirtualScreen.h | 28 | 클래스 없는 자유 함수, `const std::vector<T>&`로 복사 없이 읽기 (차이 없음) |
+| 2026-11-30 | BE/src/monitor/VirtualScreen.cpp | 48 | `std::find_if`+참조 캡처 람다, 반복자 `&*it`로 빌린 포인터, `std::min`/`max`, 포인터 비교 vs 값 비교(`*now != old`) (6·16·17·27·33~37줄 "고쳐줘"로 수정 — 33줄 `strtold`, 34줄 SAL 매크로 `_Pre_unknown_`은 IntelliSense 자동 완성) |
+| 2026-11-30 | BE/src/monitor/MonitorManager.h | 22 | 헤더에 windows.h를 숨기기, const 참조로 빌려주는 접근자 (차이 없음) |
+| 2026-11-30 | BE/src/monitor/MonitorManager.cpp | 69 | `EnumDisplayMonitors` 콜백+LPARAM 상태, `MONITORINFOEXW`·`cbSize`, `GetDpiForMonitor`, `EDD_GET_DEVICE_INTERFACE_NAME`로 변하지 않는 id, `std::move` 앞에서 비교 (50·53줄 로그 문구 "고쳐줘"로 수정) |

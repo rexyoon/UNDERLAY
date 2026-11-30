@@ -48,6 +48,7 @@ set(UNDERLAY_CORE_FILES
     src/core/StringConvert.h
     src/core/StringConvert.cpp
     src/core/Win32Handle.h
+    src/core/CommandQueue.h
 )
 underlay_missing_files(core_missing ${UNDERLAY_CORE_FILES})
 if(core_missing)
@@ -80,6 +81,23 @@ else()
     target_link_libraries(underlay_desktop PUBLIC underlay_core)
 endif()
 
+# ── underlay_monitor: 모니터 목록·DPI (VirtualScreen은 순수 로직이라 테스트도 쓴다) ──
+set(UNDERLAY_MONITOR_FILES
+    src/monitor/MonitorInfo.h
+    src/monitor/VirtualScreen.h
+    src/monitor/VirtualScreen.cpp
+    src/monitor/MonitorManager.h
+    src/monitor/MonitorManager.cpp
+)
+underlay_missing_files(monitor_missing ${UNDERLAY_MONITOR_FILES})
+if(monitor_missing OR NOT TARGET underlay_core)
+    message(STATUS "[타이핑 모드] underlay_monitor 건너뜀 — 아직 없는 파일: ${monitor_missing}")
+else()
+    add_library(underlay_monitor STATIC ${UNDERLAY_MONITOR_FILES})
+    # Shcore: GetDpiForMonitor (Windows SDK 기본 라이브러리)
+    target_link_libraries(underlay_monitor PUBLIC underlay_core PRIVATE Shcore)
+endif()
+
 # ── underlay.exe: Win32 앱 ──
 set(UNDERLAY_APP_FILES
     src/app/MainWindow.h
@@ -94,8 +112,8 @@ set(UNDERLAY_APP_FILES
     src/app/Main.cpp
 )
 underlay_missing_files(app_missing ${UNDERLAY_APP_FILES})
-if(app_missing OR NOT TARGET underlay_desktop)
-    message(STATUS "[타이핑 모드] underlay.exe 건너뜀 — 아직 없는 파일: ${core_missing};${desktop_missing};${app_missing}")
+if(app_missing OR NOT TARGET underlay_desktop OR NOT TARGET underlay_monitor)
+    message(STATUS "[타이핑 모드] underlay.exe 건너뜀 — 아직 없는 파일: ${core_missing};${desktop_missing};${monitor_missing};${app_missing}")
 else()
     add_executable(underlay WIN32
         ${UNDERLAY_APP_FILES}
@@ -104,7 +122,7 @@ else()
     )
     target_include_directories(underlay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources)
     # Msimg32: MainWindow의 GradientFill (Windows SDK 기본 라이브러리)
-    target_link_libraries(underlay PRIVATE underlay_desktop Msimg32)
+    target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor Msimg32)
 endif()
 
 # ── underlay_spike.exe: Phase 1 검증 스파이크 (D3D 스왑체인이 바탕화면에 보이는지). 평소엔 꺼 둔다 ──
@@ -131,17 +149,25 @@ set(UNDERLAY_TEST_FILES
 # underlay_core가 있어야 빌드되는 테스트
 set(UNDERLAY_CORE_TEST_FILES
     tests/StringConvertTest.cpp
+    tests/CommandQueueTest.cpp
 )
 # underlay_desktop이 있어야 빌드되는 테스트
 set(UNDERLAY_DESKTOP_TEST_FILES
     tests/FakeWindowTree.h
     tests/LayoutDetectorTest.cpp
 )
+# underlay_monitor가 있어야 빌드되는 테스트
+set(UNDERLAY_MONITOR_TEST_FILES
+    tests/VirtualScreenTest.cpp
+)
 if(TARGET underlay_core)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_CORE_TEST_FILES})
 endif()
 if(TARGET underlay_desktop)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_DESKTOP_TEST_FILES})
+endif()
+if(TARGET underlay_monitor)
+    list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_MONITOR_TEST_FILES})
 endif()
 add_executable(underlay_tests ${UNDERLAY_TEST_FILES})
 target_include_directories(underlay_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -150,6 +176,9 @@ if(TARGET underlay_desktop)
     target_link_libraries(underlay_tests PRIVATE underlay_desktop)
 elseif(TARGET underlay_core)
     target_link_libraries(underlay_tests PRIVATE underlay_core)
+endif()
+if(TARGET underlay_monitor)
+    target_link_libraries(underlay_tests PRIVATE underlay_monitor)
 endif()
 # 테스트 목록은 ctest 실행 때 읽는다 (빌드 직후엔 vcpkg DLL 복사 전일 수 있어서)
 gtest_discover_tests(underlay_tests DISCOVERY_MODE PRE_TEST)
