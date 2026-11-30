@@ -3,6 +3,7 @@
 #include <spdlog/spdlog.h>
 
 #include <stdexcept>
+#include <utility>
 
 #include "app/SingleInstance.h"
 #include "resource.h"
@@ -41,8 +42,7 @@ App::App(HINSTANCE instance)
 App::~App() {
     KillTimer(control_.get(), kHealthTimer);
     tray_.reset();
-    host_.reset();
-    wallpaper_.reset();
+    attached_.clear();  // 모니터마다 바탕화면 복구 → 창 닫기
     control_.reset();
     UnregisterClassW(kControlClass, instance_);
 }
@@ -57,11 +57,28 @@ int App::Run() {
 }
 
 bool App::Reattach() {
-    host_.reset();
-    wallpaper_.reset();
-    wallpaper_ = std::make_unique<MainWindow>(instance_);
-    host_ = std::make_unique<desktop::DesktopHost>(wallpaper_->Handle());
-    return host_->Attach();
+    attached_.clear();  // 옛 창들을 먼저 복구·정리한다
+    monitors_.Refresh();
+    monitors_.LogMonitors();
+    bool allAttached = true;
+    for (const monitor::MonitorInfo& info : monitors_.Monitors()) {
+        AttachedMonitor attached;
+        attached.window = std::make_unique<monitor::MonitorWindow>(instance_, info);
+        const RECT screen{info.bounds.left, info.bounds.top, info.bounds.right, info.bounds.bottom};
+        attached.host = std::make_unique<desktop::DesktopHost>(attached.window->Handle(), screen);
+        allAttached = attached.host->Attach() && allAttached;
+        attached_.push_back(std::move(attached));  // unique_ptr 두 개를 옮긴다 (복사는 안 된다)
+    }
+    return allAttached && !attached_.empty();
+}
+
+bool App::AllHealthy() const {
+    for (const AttachedMonitor& attached : attached_) {
+        if (!attached.host->IsHealthy()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } 

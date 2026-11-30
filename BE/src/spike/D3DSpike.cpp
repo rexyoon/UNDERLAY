@@ -39,7 +39,9 @@ namespace {
         }
 int RunSpike(HINSTANCE instance) { 
     const auto window = CreateSpikeWindow(instance);
-    underlay::desktop::DesktopHost host(window.get());
+    // 주 모니터: 왼쪽 위가 화면 원점(0,0)이고, 크기는 SM_CXSCREEN·SM_CYSCREEN
+    const RECT primary{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+    underlay::desktop::DesktopHost host(window.get(), primary);
     if (!host.Attach()) {
         throw std::runtime_error("desktop attach failed (window tree is in the log)");
     }

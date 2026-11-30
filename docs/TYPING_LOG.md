@@ -35,3 +35,5 @@
 | 2026-11-30 | BE/src/monitor/VirtualScreen.cpp | 48 | `std::find_if`+참조 캡처 람다, 반복자 `&*it`로 빌린 포인터, `std::min`/`max`, 포인터 비교 vs 값 비교(`*now != old`) (6·16·17·27·33~37줄 "고쳐줘"로 수정 — 33줄 `strtold`, 34줄 SAL 매크로 `_Pre_unknown_`은 IntelliSense 자동 완성) |
 | 2026-11-30 | BE/src/monitor/MonitorManager.h | 22 | 헤더에 windows.h를 숨기기, const 참조로 빌려주는 접근자 (차이 없음) |
 | 2026-11-30 | BE/src/monitor/MonitorManager.cpp | 69 | `EnumDisplayMonitors` 콜백+LPARAM 상태, `MONITORINFOEXW`·`cbSize`, `GetDpiForMonitor`, `EDD_GET_DEVICE_INTERFACE_NAME`로 변하지 않는 id, `std::move` 앞에서 비교 (50·53줄 로그 문구 "고쳐줘"로 수정) |
+| 2026-11-30 | BE/src/monitor/MonitorWindow.h | 24 | `UniqueWindow` 멤버로 복사 자동 금지, `.get()`으로 핸들 빌려주기, 받은 값을 복사해 들고 있기 (차이 없음) |
+| 2026-11-30 | BE/src/monitor/MonitorWindow.cpp | 30 | 여러 창이 함께 쓰는 창 클래스(`ERROR_CLASS_ALREADY_EXISTS`는 성공으로), `DefWindowProcW`를 창 프로시저로, `GetStockObject(BLACK_BRUSH)`(주인은 Windows) (3줄 `ThrowIfFalied.h`, 15·24·26줄 문구 "고쳐줘"로 수정) |

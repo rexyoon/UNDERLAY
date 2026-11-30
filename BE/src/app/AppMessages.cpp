@@ -53,7 +53,7 @@ LRESULT App::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam
             }
             return 0;
         case WM_TIMER:
-            if (wParam == kHealthTimer && !host_->IsHealthy()) {
+            if (wParam == kHealthTimer && !AllHealthy()) {
                 spdlog::warn("self-check failed, reattaching");
                 Reattach();
             }

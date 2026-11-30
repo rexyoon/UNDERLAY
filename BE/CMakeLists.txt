@@ -88,6 +88,8 @@ set(UNDERLAY_MONITOR_FILES
     src/monitor/VirtualScreen.cpp
     src/monitor/MonitorManager.h
     src/monitor/MonitorManager.cpp
+    src/monitor/MonitorWindow.h
+    src/monitor/MonitorWindow.cpp
 )
 underlay_missing_files(monitor_missing ${UNDERLAY_MONITOR_FILES})
 if(monitor_missing OR NOT TARGET underlay_core)
@@ -100,8 +102,6 @@ endif()
 
 # ── underlay.exe: Win32 앱 ──
 set(UNDERLAY_APP_FILES
-    src/app/MainWindow.h
-    src/app/MainWindow.cpp
     src/app/SingleInstance.h
     src/app/SingleInstance.cpp
     src/app/TrayIcon.h
@@ -121,8 +121,7 @@ else()
         resources/app.manifest
     )
     target_include_directories(underlay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources)
-    # Msimg32: MainWindow의 GradientFill (Windows SDK 기본 라이브러리)
-    target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor Msimg32)
+    target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor)
 endif()
 
 # ── underlay_spike.exe: Phase 1 검증 스파이크 (D3D 스왑체인이 바탕화면에 보이는지). 평소엔 꺼 둔다 ──

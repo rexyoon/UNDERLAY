@@ -10,14 +10,7 @@ constexpr UINT kSpawnWorkerW = 0x052C;
 
 }  
 
-RECT DesktopHost::PrimaryMonitorRect() {
-    MONITORINFO info{};
-    info.cbSize = sizeof(info);
-    GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &info);
-    return info.rcMonitor;
-}
-
-DesktopHost::DesktopHost(HWND window) : window_(window) {
+DesktopHost::DesktopHost(HWND window, const RECT& screenRect) : window_(window), screenRect_(screenRect) {
     wchar_t path[MAX_PATH] = {};
     SystemParametersInfoW(SPI_GETDESKWALLPAPER, MAX_PATH, path, 0);
     wallpaper_ = path;
@@ -86,7 +79,7 @@ void DesktopHost::MakeChildOf(HWND parent) {
 }
 
 bool DesktopHost::Place(HWND insertAfter) {
-    RECT rect = PrimaryMonitorRect();
+    RECT rect = screenRect_;
     MapWindowPoints(nullptr, parent_, reinterpret_cast<POINT*>(&rect), 2);
     return SetWindowPos(window_, insertAfter, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
                         SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED) != FALSE;

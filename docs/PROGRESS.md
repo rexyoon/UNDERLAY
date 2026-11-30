@@ -107,7 +107,13 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
   - "diff 승인" → Claude가 Main.cpp에 적용
   - 작성 완료 (2026-11-30): CommandQueue.h·MonitorInfo.h·VirtualScreen.h·MonitorManager.h 코드 차이 없음. VirtualScreen.cpp 6곳(6 `)` 빠짐, 16 `;`, 17 `''`, 27 `)`, 33 `strtold`·34~37 `_Pre_unknown_` — IntelliSense), MonitorManager.cpp 로그 문구 2곳 → "고쳐줘"로 Claude가 수정
   - Claude: CMake — Visual Studio가 다섯 타깃에 끼워 넣은 줄 제거, core 목록에 CommandQueue.h, `underlay_monitor` 라이브러리(Shcore), 앱이 underlay_monitor 링크, 테스트 2개 추가 → 빌드 경고 0, **ctest 28/28** (Smoke 3, StringConvert 7, CommandQueue 6, LayoutDetector 5, VirtualScreen 7). TYPING_LOG 6줄
-  - [x] F5 (15:44): `monitors: 2, virtual screen (-2560,0)-(2560,1440)` + 주(`SAM716E`, (0,0)-(2560,1440))·왼쪽(`SAM716D`, (-2560,0)-(0,1440)) 둘 다 dpi 96 → **단위 1~3 완료**
+  - [x] F5 (15:44): `monitors: 2, virtual screen (-2560,0)-(2560,1440)` + 주(`SAM716E`, (0,0)-(2560,1440))·왼쪽(`SAM716D`, (-2560,0)-(0,1440)) 둘 다 dpi 96 → **단위 1~3 완료**, 커밋 a7e8e72
+- Phase 2 단위 4 제시함 (2026-11-30): [7/19] monitor/MonitorWindow.h(24), [8/19] MonitorWindow.cpp(38) + diff 7파일(DesktopHost.h/.cpp/Check.cpp: 모니터 사각형을 받고 Z 순서 점검을 "아이콘 뷰 아래~WorkerW 위"로, App.h/.cpp/AppMessages.cpp: 모니터마다 창+DesktopHost, Main.cpp: 단위 3 진단 줄 제거). 초안+diff를 scratchpad 사본에서 컴파일·rc·링크 경고 0
+  - "diff 승인" → Claude가 7파일에 적용, 컴파일 확인한 사본과 동일 (MonitorWindow 두 파일 타이핑 대기)
+  - 작성 완료 (2026-11-30): MonitorWindow.h 차이 없음, MonitorWindow.cpp 3줄 `ThrowIfFalied.h` + 문구 3곳 → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 여섯 타깃에 끼워 넣은 줄 제거, underlay_monitor 목록에 두 파일
+  - 빌드: underlay.exe·underlay_tests 경고 0, ctest 28/28. **underlay_spike만 실패** — D3DSpike.cpp가 옛 `DesktopHost(HWND)` 생성자를 씀(로컬 캐시에 스파이크 옵션이 켜져 있어서 빌드됨, CI는 꺼져 있음) → "diff 승인" → Claude가 42줄을 주 모니터 사각형(`0,0,SM_CXSCREEN,SM_CYSCREEN`)으로 수정 → 전체 빌드 경고 0, ctest 28/28
+  - [x] F5 (16:35): 모니터 창 2개 `[primary] (0,0)-(2560,1440)`·`(-2560,0)-(0,1440)` 둘 다 `attached: layout RAISED, parent 0x203A0`, 사용자 눈 확인 "둘 다 검정". 약 30초(점검 6번) 동안 self-check 실패 없음, 트레이 종료 → `detached, wallpaper re-applied` 2번 → `exiting (code0)` → **단위 4 완료**
+  - 결정 2: 사용자 "지우고 커밋해" → MainWindow.h/.cpp 삭제(git 기록에 남음, 예: `git show 518ab6e:BE/src/app/MainWindow.cpp`), CMake 앱 목록·Msimg32 링크 정리 → 빌드 경고 0, ctest 28/28
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것

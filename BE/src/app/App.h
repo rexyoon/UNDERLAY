@@ -3,11 +3,13 @@
 #include <windows.h>
 
 #include <memory>
+#include <vector>
 
-#include "app/MainWindow.h"
 #include "app/TrayIcon.h"
 #include "core/Win32Handle.h"
 #include "desktop/DesktopHost.h"
+#include "monitor/MonitorManager.h"
+#include "monitor/MonitorWindow.h"
 
 namespace underlay::app {
 	class App {
@@ -21,6 +23,14 @@ namespace underlay::app {
             static LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
                     LRESULT HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 					bool Reattach();
+					bool AllHealthy() const;
+
+					// 모니터 하나에 붙은 창. host가 window보다 뒤에 선언 = 먼저 사라진다 (창이 살아 있을 때 복구)
+					struct AttachedMonitor {
+						std::unique_ptr<monitor::MonitorWindow> window;
+						std::unique_ptr<desktop::DesktopHost> host;
+					};
+
                     static constexpr wchar_t kControlClass[] = L"UnderlayControlWindow";
 					static constexpr UINT kTrayMessage = WM_APP + 1;
 					static constexpr UINT_PTR kHealthTimer = 1;
@@ -32,7 +42,7 @@ namespace underlay::app {
 					core::UniqueWindow control_;
 					core::UniqueIcon icon_;
 					std::unique_ptr<TrayIcon> tray_;
-					std::unique_ptr<MainWindow> wallpaper_;
-					std::unique_ptr<desktop::DesktopHost> host_;
+					monitor::MonitorManager monitors_;
+					std::vector<AttachedMonitor> attached_;  // 모니터마다 하나
         };
 }
