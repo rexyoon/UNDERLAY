@@ -113,7 +113,16 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
   - 작성 완료 (2026-11-30): MonitorWindow.h 차이 없음, MonitorWindow.cpp 3줄 `ThrowIfFalied.h` + 문구 3곳 → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 여섯 타깃에 끼워 넣은 줄 제거, underlay_monitor 목록에 두 파일
   - 빌드: underlay.exe·underlay_tests 경고 0, ctest 28/28. **underlay_spike만 실패** — D3DSpike.cpp가 옛 `DesktopHost(HWND)` 생성자를 씀(로컬 캐시에 스파이크 옵션이 켜져 있어서 빌드됨, CI는 꺼져 있음) → "diff 승인" → Claude가 42줄을 주 모니터 사각형(`0,0,SM_CXSCREEN,SM_CYSCREEN`)으로 수정 → 전체 빌드 경고 0, ctest 28/28
   - [x] F5 (16:35): 모니터 창 2개 `[primary] (0,0)-(2560,1440)`·`(-2560,0)-(0,1440)` 둘 다 `attached: layout RAISED, parent 0x203A0`, 사용자 눈 확인 "둘 다 검정". 약 30초(점검 6번) 동안 self-check 실패 없음, 트레이 종료 → `detached, wallpaper re-applied` 2번 → `exiting (code0)` → **단위 4 완료**
-  - 결정 2: 사용자 "지우고 커밋해" → MainWindow.h/.cpp 삭제(git 기록에 남음, 예: `git show 518ab6e:BE/src/app/MainWindow.cpp`), CMake 앱 목록·Msimg32 링크 정리 → 빌드 경고 0, ctest 28/28
+  - 결정 2: 사용자 "지우고 커밋해" → MainWindow.h/.cpp 삭제(git 기록에 남음, 예: `git show 518ab6e:BE/src/app/MainWindow.cpp`), CMake 앱 목록·Msimg32 링크 정리 → 빌드 경고 0, ctest 28/28. 커밋 c9dec58
+- Phase 2 단위 5 제시함 (2026-11-30): [9/19] render/Device.h(24), [10/19] Device.cpp(60), [11/19] SwapTarget.h(25), [12/19] SwapTarget.cpp(45), [13/19] RenderCommand.h(27), [14/19] RenderThread.h(28), [15/19] RenderThread.cpp(116) + diff 5파일(App.h/.cpp/AppMessages.cpp: 렌더 스레드 시작·정지·일시정지, TrayIcon.h/.cpp: 일시정지 체크 표시). Claude가 할 것: app.rc "일시정지" 켜기, CMake underlay_render(d3d11·dxgi)
+  - 초안 사본 컴파일·rc·링크 경고 0. Claude 도구에서 7초 시험 실행: `device created with debug layer`, `adapter Intel(R) UHD Graphics 750`, `thread started, 2 targets`, `59.5 fps`, 종료 시 `thread stopped` → 배경 복구 2번 → code0 (교착 없음)
+  - "diff 승인" → Claude가 5파일 + app.rc("일시정지" 켬) 적용, 시험한 사본과 동일 (render 7파일 타이핑 대기)
+  - 작성 완료 (2026-12-01): Device.h/.cpp·SwapTarget.h/.cpp·RenderThread.h 차이 없음. RenderCommand.h 14줄 `ReOpenFile`(자동 완성), RenderThread.cpp 19줄 `-.5`·23줄 `1.of`·45줄 `Clock::now)`·52줄 `std:Loptional … nextafter`·96줄 문구 → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 여섯 타깃에 끼워 넣은 줄 제거, underlay_render(PUBLIC core, PRIVATE d3d11·dxgi) 추가, 앱이 underlay_render 링크
+  - 빌드 경고 0, ctest 28/28. F5 수동 확인 대기
+  - [x] F5 (2026-12-01 11:43): 두 모니터 attached RAISED, `device created with debug layer`, `adapter Intel(R) UHD Graphics 750`, `thread started, 2 targets`, `59.9`·`60.1 fps`, 사용자 눈 확인. Shift+F5로 꺼서 일시정지·트레이 종료·누수 보고는 아직 → 다시 확인
+  - [x] F5 2번째 (11:45): 트레이 명령 40001 → `pause chosen` → `render: paused`(16ms), 다시 40001 → `resume chosen` → `render: resumed`. 이번에도 Shift+F5로 끔
+  - [x] 종료 경로 (11:46, Claude가 직접 실행 + traypoke exit): `exit chosen from tray menu` → `render: thread stopped`(2ms) → `detached, wallpaper re-applied` 2번 → `exiting (code0)`, 종료 코드 0. 교착 없음
+  - [x] D3D 누수 보고(VS 출력 창, 트레이 종료): Live 객체는 ID3D11Device 하나뿐(보고하는 장치 자신) → 누수 없음 → **단위 5 완료** (2026-12-01)
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것

@@ -100,6 +100,25 @@ else()
     target_link_libraries(underlay_monitor PUBLIC underlay_core PRIVATE Shcore)
 endif()
 
+# ── underlay_render: Direct3D 장치·스왑체인·렌더 스레드 (장치 컨텍스트는 렌더 스레드만 만진다) ──
+set(UNDERLAY_RENDER_FILES
+    src/render/Device.h
+    src/render/Device.cpp
+    src/render/SwapTarget.h
+    src/render/SwapTarget.cpp
+    src/render/RenderCommand.h
+    src/render/RenderThread.h
+    src/render/RenderThread.cpp
+)
+underlay_missing_files(render_missing ${UNDERLAY_RENDER_FILES})
+if(render_missing OR NOT TARGET underlay_core)
+    message(STATUS "[타이핑 모드] underlay_render 건너뜀 — 아직 없는 파일: ${render_missing}")
+else()
+    add_library(underlay_render STATIC ${UNDERLAY_RENDER_FILES})
+    # d3d11·dxgi: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
+    target_link_libraries(underlay_render PUBLIC underlay_core PRIVATE d3d11 dxgi)
+endif()
+
 # ── underlay.exe: Win32 앱 ──
 set(UNDERLAY_APP_FILES
     src/app/SingleInstance.h
@@ -112,8 +131,8 @@ set(UNDERLAY_APP_FILES
     src/app/Main.cpp
 )
 underlay_missing_files(app_missing ${UNDERLAY_APP_FILES})
-if(app_missing OR NOT TARGET underlay_desktop OR NOT TARGET underlay_monitor)
-    message(STATUS "[타이핑 모드] underlay.exe 건너뜀 — 아직 없는 파일: ${core_missing};${desktop_missing};${monitor_missing};${app_missing}")
+if(app_missing OR NOT TARGET underlay_desktop OR NOT TARGET underlay_monitor OR NOT TARGET underlay_render)
+    message(STATUS "[타이핑 모드] underlay.exe 건너뜀 — 아직 없는 파일: ${core_missing};${desktop_missing};${monitor_missing};${render_missing};${app_missing}")
 else()
     add_executable(underlay WIN32
         ${UNDERLAY_APP_FILES}
@@ -121,7 +140,7 @@ else()
         resources/app.manifest
     )
     target_include_directories(underlay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources)
-    target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor)
+    target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor underlay_render)
 endif()
 
 # ── underlay_spike.exe: Phase 1 검증 스파이크 (D3D 스왑체인이 바탕화면에 보이는지). 평소엔 꺼 둔다 ──

@@ -59,12 +59,13 @@ void TrayIcon::ShowBalloon(const wchar_t* title, const wchar_t* text) {
     Shell_NotifyIconW(NIM_MODIFY, &data);
 }
 
-void TrayIcon::ShowMenu(HINSTANCE instance) {
-    HMENU menu = LoadMenuW(instance, MAKEINTRESOURCEW(IDR_TRAY_MENU)); 
+void TrayIcon::ShowMenu(HINSTANCE instance, bool paused) {
+    HMENU menu = LoadMenuW(instance, MAKEINTRESOURCEW(IDR_TRAY_MENU));
     if (menu == nullptr) {
         spdlog::warn("tray icon: LoadMenuW failed");
         return;
     }
+    CheckMenuItem(menu, ID_TRAY_PAUSE, MF_BYCOMMAND | (paused ? MF_CHECKED : MF_UNCHECKED));
     POINT cursor{};
     GetCursorPos(&cursor);
     // 커서 밑의 창(숨겨진 아이콘 칸 또는 작업 표시줄)은 메뉴보다 위층이라, 겹치면 클릭을 가로챈다 → 그 창을 피해서 띄운다

@@ -37,3 +37,10 @@
 | 2026-11-30 | BE/src/monitor/MonitorManager.cpp | 69 | `EnumDisplayMonitors` 콜백+LPARAM 상태, `MONITORINFOEXW`·`cbSize`, `GetDpiForMonitor`, `EDD_GET_DEVICE_INTERFACE_NAME`로 변하지 않는 id, `std::move` 앞에서 비교 (50·53줄 로그 문구 "고쳐줘"로 수정) |
 | 2026-11-30 | BE/src/monitor/MonitorWindow.h | 24 | `UniqueWindow` 멤버로 복사 자동 금지, `.get()`으로 핸들 빌려주기, 받은 값을 복사해 들고 있기 (차이 없음) |
 | 2026-11-30 | BE/src/monitor/MonitorWindow.cpp | 30 | 여러 창이 함께 쓰는 창 클래스(`ERROR_CLASS_ALREADY_EXISTS`는 성공으로), `DefWindowProcW`를 창 프로시저로, `GetStockObject(BLACK_BRUSH)`(주인은 Windows) (3줄 `ThrowIfFalied.h`, 15·24·26줄 문구 "고쳐줘"로 수정) |
+| 2026-12-01 | BE/src/render/Device.h | 17 | `Microsoft::WRL::ComPtr`로 COM 객체 주인 되기(소멸 때 Release), 복사 금지, `.Get()`으로 빌려주기 (차이 없음) |
+| 2026-12-01 | BE/src/render/Device.cpp | 49 | `D3D11CreateDevice`와 디버그 레이어 플래그 시도 후 대체, `#ifdef _DEBUG`, `ID3D11Debug::ReportLiveDeviceObjects`로 누수 보고 (차이 없음) |
+| 2026-12-01 | BE/src/render/SwapTarget.h | 16 | 빌린 HWND와 소유한 ComPtr 섞어 들기, 배열 매개변수 `const float color[4]` (차이 없음) |
+| 2026-12-01 | BE/src/render/SwapTarget.cpp | 29 | `QueryInterface`→`GetAdapter`→`GetParent`로 장치를 만든 팩토리 찾기, `CreateSwapChainForHwnd`(FLIP_DISCARD), `MakeWindowAssociation`, 백 버퍼로 RTV 만들기 (차이 없음) |
+| 2026-12-01 | BE/src/render/RenderCommand.h | 14 | `std::variant`로 "셋 중 하나" 명령 타입 만들기(Kotlin sealed class와 비슷) (14줄 `ReOpenFile` 자동 완성 "고쳐줘"로 수정) |
+| 2026-12-01 | BE/src/render/RenderThread.h | 20 | 멤버 선언 순서 = 생성 순서(큐가 스레드보다 먼저), `std::thread` 멤버와 소멸자 join (차이 없음) |
+| 2026-12-01 | BE/src/render/RenderThread.cpp | 98 | 멤버 함수 포인터로 스레드 시작, `std::get_if`로 variant 분기, `sleep_until`로 60fps 맞추기와 밀림 재설정, 스레드 경계 try/catch, 장치보다 스왑체인 먼저 정리 (19·23·45·52·96줄 "고쳐줘"로 수정 — 52줄 `nextafter`는 `std::nextafter` 자동 완성) |

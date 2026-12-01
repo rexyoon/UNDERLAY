@@ -42,6 +42,7 @@ App::App(HINSTANCE instance)
 App::~App() {
     KillTimer(control_.get(), kHealthTimer);
     tray_.reset();
+    renderer_.reset();  // 렌더 스레드를 먼저 멈춘다: 스왑체인이 창을 빌려 쓰고 있다
     attached_.clear();  // 모니터마다 바탕화면 복구 → 창 닫기
     control_.reset();
     UnregisterClassW(kControlClass, instance_);
@@ -57,7 +58,8 @@ int App::Run() {
 }
 
 bool App::Reattach() {
-    attached_.clear();  // 옛 창들을 먼저 복구·정리한다
+    renderer_.reset();  // 렌더 스레드부터 멈춘 뒤(join)
+    attached_.clear();  // 옛 창들을 복구·정리한다
     monitors_.Refresh();
     monitors_.LogMonitors();
     bool allAttached = true;
@@ -69,7 +71,21 @@ bool App::Reattach() {
         allAttached = attached.host->Attach() && allAttached;
         attached_.push_back(std::move(attached));  // unique_ptr 두 개를 옮긴다 (복사는 안 된다)
     }
+    StartRenderer();
     return allAttached && !attached_.empty();
+}
+
+void App::StartRenderer() {
+    std::vector<render::AddTarget> targets;
+    for (const AttachedMonitor& attached : attached_) {
+        const monitor::Rect& bounds = attached.window->Monitor().bounds;
+        targets.push_back({attached.window->Handle(), static_cast<UINT>(bounds.Width()),
+                           static_cast<UINT>(bounds.Height())});
+    }
+    renderer_ = std::make_unique<render::RenderThread>(std::move(targets));
+    if (paused_) {
+        renderer_->Push(render::SetPaused{true});  // 다시 붙인 뒤에도 일시정지 상태를 이어 간다
+    }
 }
 
 bool App::AllHealthy() const {

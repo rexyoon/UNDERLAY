@@ -10,6 +10,7 @@
 #include "desktop/DesktopHost.h"
 #include "monitor/MonitorManager.h"
 #include "monitor/MonitorWindow.h"
+#include "render/RenderThread.h"
 
 namespace underlay::app {
 	class App {
@@ -24,6 +25,7 @@ namespace underlay::app {
                     LRESULT HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 					bool Reattach();
 					bool AllHealthy() const;
+					void StartRenderer();  // 붙은 창들로 렌더 스레드를 새로 시작한다
 
 					// 모니터 하나에 붙은 창. host가 window보다 뒤에 선언 = 먼저 사라진다 (창이 살아 있을 때 복구)
 					struct AttachedMonitor {
@@ -44,5 +46,7 @@ namespace underlay::app {
 					std::unique_ptr<TrayIcon> tray_;
 					monitor::MonitorManager monitors_;
 					std::vector<AttachedMonitor> attached_;  // 모니터마다 하나
+					std::unique_ptr<render::RenderThread> renderer_;  // 창들을 빌려 그린다: 창보다 먼저 멈춰야 한다
+					bool paused_ = false;  // 트레이 "일시정지" 상태
         };
 }

@@ -43,13 +43,17 @@ LRESULT App::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam
                 spdlog::debug("tray callback: event 0x{:X}", LOWORD(lParam));
             }
             if (LOWORD(lParam) == WM_CONTEXTMENU || LOWORD(lParam) == NIN_SELECT) {
-                tray_->ShowMenu(instance_);
+                tray_->ShowMenu(instance_, paused_);
             }
             return 0;
         case WM_COMMAND:
             if (LOWORD(wParam) == ID_TRAY_EXIT) {
                 spdlog::info("exit chosen from tray menu");
                 PostQuitMessage(0);
+            } else if (LOWORD(wParam) == ID_TRAY_PAUSE && renderer_) {
+                paused_ = !paused_;
+                spdlog::info("{} chosen from tray menu", paused_ ? "pause" : "resume");
+                renderer_->Push(render::SetPaused{paused_});  // 렌더 스레드에는 명령으로만 알린다
             }
             return 0;
         case WM_TIMER:
