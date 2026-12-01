@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "app/SingleInstance.h"
+#include "monitor/VirtualScreen.h"
 #include "resource.h"
 
 namespace underlay::app {
@@ -41,6 +42,7 @@ App::App(HINSTANCE instance)
 
 App::~App() {
     KillTimer(control_.get(), kHealthTimer);
+    KillTimer(control_.get(), kDisplayTimer);
     tray_.reset();
     renderer_.reset();  // 렌더 스레드를 먼저 멈춘다: 스왑체인이 창을 빌려 쓰고 있다
     attached_.clear();  // 모니터마다 바탕화면 복구 → 창 닫기
@@ -86,6 +88,19 @@ void App::StartRenderer() {
     if (paused_) {
         renderer_->Push(render::SetPaused{true});  // 다시 붙인 뒤에도 일시정지 상태를 이어 간다
     }
+}
+
+bool App::ReattachIfMonitorsChanged() {
+    // 배경 복구가 보내는 WM_SETTINGCHANGE처럼 모니터와 상관없는 알림이 대부분이다 → 목록을 비교해서 거른다
+    const std::vector<monitor::MonitorInfo> before = monitors_.Monitors();  // 비교용 복사본
+    if (!monitors_.Refresh()) {
+        return false;
+    }
+    const monitor::MonitorChanges changes = monitor::DiffMonitors(before, monitors_.Monitors());
+    spdlog::info("monitors changed: {} added, {} removed, {} changed - reattaching", changes.added.size(),
+                 changes.removed.size(), changes.changed.size());
+    Reattach();
+    return true;
 }
 
 bool App::AllHealthy() const {

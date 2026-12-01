@@ -129,7 +129,16 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
   - "diff 승인" → Claude가 SwapTarget.h/.cpp·RenderThread.cpp 적용, 시험한 사본과 동일 (Paths·FullscreenPass 4파일 타이핑 대기)
   - 작성 완료 (2026-12-01): Paths.cpp·FullscreenPass.h/.cpp 차이 없음(토큰 단위 비교). Paths.h 5줄 `namespace {` → "고쳐줘"로 Claude가 `namespace underlay::core {`로 수정. CMake: Visual Studio가 일곱 곳(셰이더 복사 타깃 포함)에 끼워 넣은 줄 제거, core 목록에 Paths, render 목록에 FullscreenPass
   - 빌드 경고 0, ctest 28/28
-  - [x] F5 (16:18): `render: shaders compiled` → `thread started, 2 targets` → 첫 5초 51.2 fps(시작 구간 포함) 뒤 59.5~60.1 fps 유지, 사용자 눈 확인(물결 패턴·테두리·체크 무늬) → **단위 6 완료**
+  - [x] F5 (16:18): `render: shaders compiled` → `thread started, 2 targets` → 첫 5초 51.2 fps(시작 구간 포함) 뒤 59.5~60.1 fps 유지, 사용자 눈 확인(물결 패턴·테두리·체크 무늬) → **단위 6 완료**, 커밋 2cb8b65
+- Phase 2 단위 7 제시함 (2026-12-01): 새 파일 없음, diff 3파일(App.h/.cpp/AppMessages.cpp). WM_DISPLAYCHANGE·WM_DPICHANGED·WM_SETTINGCHANGE → 1초 디바운스 타이머(kDisplayTimer) → `OnDisplaySettled`가 MonitorManager::Refresh로 목록을 비교해 바뀐 경우에만 Reattach(배경 복구가 보내는 WM_SETTINGCHANGE로 되풀이되지 않게)
+  - 사본 시험: 경고 0. 시작 때 Windows가 보낸 0x7E·0x1A 3개 → 1초 뒤 `display settled: monitors unchanged` 한 번. traypoke로 WM_DISPLAYCHANGE 3번(0.2초 간격) → 마지막 것 1초 뒤 한 번만 확인, 다시 붙이지 않음. 종료 code0. 실제 변경(끊기·배율)은 사용자 수동 확인
+  - "diff 승인" → Claude가 3파일 적용, 시험한 사본과 동일 → 빌드 경고 0, ctest 28/28. 수동 확인 대기: 보조 모니터 끊기/연결, 주 모니터 배율 150%(체크 무늬 선명도), 다시 붙인 뒤 D3D Live 객체
+  - 첫 시도는 앱을 켜기 전에 설정을 바꿔서 기록 없음(정상). 2026-12-01 17:08: 사용자가 지금은 보조 모니터를 끌 수 없음 → **끊기/연결 확인은 미룸 (Phase 2 완료 조건이라 완료 보고 전에 다시)**, 배율 확인부터
+  - 배율 150% (17:07~09, 사용자 "글자·아이콘 커졌어"): 로그에 알림이 **하나도 없음**(fps도 그대로). Claude가 시험용 WM_SETTINGCHANGE("UnderlayTest") 브로드캐스트 → 즉시 받고 1초 뒤 `monitors unchanged` → 받는 길은 정상. 결론: **배율만 바꾸면 숨은 제어 창에는 WM_DPICHANGED·WM_SETTINGCHANGE·WM_DISPLAYCHANGE가 오지 않는다**. 화면은 물리 픽셀 그대로라 깨지거나 흐려지지는 않음
+  - 보강안: 5초 점검 타이머에서도 모니터 목록을 비교(`OnDisplaySettled` → `bool ReattachIfMonitorsChanged()`로 바꿔 두 타이머가 같이 씀). 사본 빌드 경고 0. diff 승인 대기
+  - "diff 승인" → Claude가 3파일 적용(사본과 동일). 켜져 있던 17:05 실행은 traypoke exit로 정상 종료(code0) → 빌드 경고 0, ctest 28/28. 13초 실행: 5초 점검 2번 동안 다시 붙이지 않음, code0. 배율 150% 재확인 대기
+  - [x] 배율 재확인 (17:21 F5): 150% → 17:22:23 5초 점검이 `monitors changed: 0 added, 0 removed, 1 changed` → 다시 붙이기 1.6초 → 주 모니터 `dpi 144`, `thread started, 2 targets`. 100% → 17:22:37 같은 경로로 `dpi 96`. 다시 붙인 뒤 첫 5초 54~56 fps, 그다음 59 fps대. 끝에 종료 로그 없음(Shift+F5로 보임)
+  - [x] 렌더 스레드 재시작 2번(17:22:23·37) 때 VS 출력 창 D3D Live 보고: 모두 ID3D11Device 하나뿐 → 누수 없음 → **단위 7 완료** (보조 모니터 끊기/연결만 미룸 — Phase 2 완료 보고 전에)
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것

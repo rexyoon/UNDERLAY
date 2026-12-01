@@ -26,6 +26,7 @@ namespace underlay::app {
 					bool Reattach();
 					bool AllHealthy() const;
 					void StartRenderer();  // 붙은 창들로 렌더 스레드를 새로 시작한다
+					bool ReattachIfMonitorsChanged();  // 모니터 목록이 정말 바뀌었을 때만 다시 붙이고 true
 
 					// 모니터 하나에 붙은 창. host가 window보다 뒤에 선언 = 먼저 사라진다 (창이 살아 있을 때 복구)
 					struct AttachedMonitor {
@@ -37,6 +38,8 @@ namespace underlay::app {
 					static constexpr UINT kTrayMessage = WM_APP + 1;
 					static constexpr UINT_PTR kHealthTimer = 1;
 					static constexpr UINT kHealthIntervalMs = 5000;
+					static constexpr UINT_PTR kDisplayTimer = 2;
+					static constexpr UINT kDisplaySettleMs = 1000;  // 마지막 알림 뒤 이만큼 조용하면 확인한다
 
 					HINSTANCE instance_ = nullptr;
 					UINT taskbarCreated_ = 0;

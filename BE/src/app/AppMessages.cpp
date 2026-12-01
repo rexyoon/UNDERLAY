@@ -56,10 +56,26 @@ LRESULT App::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam
                 renderer_->Push(render::SetPaused{paused_});  // 렌더 스레드에는 명령으로만 알린다
             }
             return 0;
+        case WM_DISPLAYCHANGE:
+        case WM_DPICHANGED:
+        case WM_SETTINGCHANGE:
+            // 모니터 꽂기·빼기, 해상도·배율 변경 알림은 몇 초에 걸쳐 여러 번 온다
+            // → 같은 ID로 SetTimer를 다시 부르면 타이머가 처음부터 다시 센다 = 마지막 알림 1초 뒤에 한 번만 확인
+            spdlog::debug("display message 0x{:X}, waiting for it to settle", message);
+            SetTimer(hwnd, kDisplayTimer, kDisplaySettleMs, nullptr);
+            return 0;
         case WM_TIMER:
-            if (wParam == kHealthTimer && !AllHealthy()) {
-                spdlog::warn("self-check failed, reattaching");
-                Reattach();
+            if (wParam == kHealthTimer) {
+                // 배율만 바꾸면 숨은 제어 창에는 아무 알림도 오지 않는다(2026-12-01 실측) → 5초마다 모니터 목록도 비교
+                if (!ReattachIfMonitorsChanged() && !AllHealthy()) {
+                    spdlog::warn("self-check failed, reattaching");
+                    Reattach();
+                }
+            } else if (wParam == kDisplayTimer) {
+                KillTimer(hwnd, kDisplayTimer);  // 반복하지 않고 한 번만
+                if (!ReattachIfMonitorsChanged()) {
+                    spdlog::debug("display settled: monitors unchanged");
+                }
             }
             return 0;
         default:
