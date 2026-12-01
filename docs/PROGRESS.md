@@ -122,7 +122,14 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
   - [x] F5 (2026-12-01 11:43): 두 모니터 attached RAISED, `device created with debug layer`, `adapter Intel(R) UHD Graphics 750`, `thread started, 2 targets`, `59.9`·`60.1 fps`, 사용자 눈 확인. Shift+F5로 꺼서 일시정지·트레이 종료·누수 보고는 아직 → 다시 확인
   - [x] F5 2번째 (11:45): 트레이 명령 40001 → `pause chosen` → `render: paused`(16ms), 다시 40001 → `resume chosen` → `render: resumed`. 이번에도 Shift+F5로 끔
   - [x] 종료 경로 (11:46, Claude가 직접 실행 + traypoke exit): `exit chosen from tray menu` → `render: thread stopped`(2ms) → `detached, wallpaper re-applied` 2번 → `exiting (code0)`, 종료 코드 0. 교착 없음
-  - [x] D3D 누수 보고(VS 출력 창, 트레이 종료): Live 객체는 ID3D11Device 하나뿐(보고하는 장치 자신) → 누수 없음 → **단위 5 완료** (2026-12-01)
+  - [x] D3D 누수 보고(VS 출력 창, 트레이 종료): Live 객체는 ID3D11Device 하나뿐(보고하는 장치 자신) → 누수 없음 → **단위 5 완료** (2026-12-01), 커밋 d0596dd
+- Phase 2 단위 6 제시함 (2026-12-01): [16/19] core/Paths.h(17), [17/19] Paths.cpp(46), [18/19] render/FullscreenPass.h(28), [19/19] FullscreenPass.cpp(94) + diff 3파일(SwapTarget.h/.cpp: 크기·RTV 접근자, RenderThread.cpp: 단색 대신 FullscreenPass로 그리기). 계획에서 바뀐 점: Paths에 `HideUserProfile` 추가(셰이더 컴파일 오류 문구에 사용자 폴더 경로가 들어가서, CLAUDE.md 로그 규칙)
+  - Claude: BE/shaders/fullscreen_vs.hlsl·test_pattern_ps.hlsl(가장자리 1px 흰 테두리 + 오른쪽 위 128×32 1px 체크 무늬 = 배율 선명도 확인용), CMake `underlay_shaders` 타깃(빌드마다 exe 옆 shaders\로 copy_if_different), underlay_render에 d3dcompiler 링크 → 현재 트리 빌드 경고 0
+  - 초안 사본: fxc 엄격 모드 경고 0, cl/link 경고 0. 시험 실행 3가지 — 정상(`shaders compiled`, 59.8 fps, code0), 깨진 셰이더(`thread failed: compile test_pattern_ps.hlsl failed` + `%USERPROFILE%\...(1,36-38): error X3004`, 앱은 살아 있고 code0), 파일 없음(HRESULT 0x80070002, code0)
+  - "diff 승인" → Claude가 SwapTarget.h/.cpp·RenderThread.cpp 적용, 시험한 사본과 동일 (Paths·FullscreenPass 4파일 타이핑 대기)
+  - 작성 완료 (2026-12-01): Paths.cpp·FullscreenPass.h/.cpp 차이 없음(토큰 단위 비교). Paths.h 5줄 `namespace {` → "고쳐줘"로 Claude가 `namespace underlay::core {`로 수정. CMake: Visual Studio가 일곱 곳(셰이더 복사 타깃 포함)에 끼워 넣은 줄 제거, core 목록에 Paths, render 목록에 FullscreenPass
+  - 빌드 경고 0, ctest 28/28
+  - [x] F5 (16:18): `render: shaders compiled` → `thread started, 2 targets` → 첫 5초 51.2 fps(시작 구간 포함) 뒤 59.5~60.1 fps 유지, 사용자 눈 확인(물결 패턴·테두리·체크 무늬) → **단위 6 완료**
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것

@@ -44,3 +44,7 @@
 | 2026-12-01 | BE/src/render/RenderCommand.h | 14 | `std::variant`로 "셋 중 하나" 명령 타입 만들기(Kotlin sealed class와 비슷) (14줄 `ReOpenFile` 자동 완성 "고쳐줘"로 수정) |
 | 2026-12-01 | BE/src/render/RenderThread.h | 20 | 멤버 선언 순서 = 생성 순서(큐가 스레드보다 먼저), `std::thread` 멤버와 소멸자 join (차이 없음) |
 | 2026-12-01 | BE/src/render/RenderThread.cpp | 98 | 멤버 함수 포인터로 스레드 시작, `std::get_if`로 variant 분기, `sleep_until`로 60fps 맞추기와 밀림 재설정, 스레드 경계 try/catch, 장치보다 스왑체인 먼저 정리 (19·23·45·52·96줄 "고쳐줘"로 수정 — 52줄 `nextafter`는 `std::nextafter` 자동 완성) |
+| 2026-12-01 | BE/src/core/Paths.h | 9 | `std::filesystem::path` 반환, 고쳐서 돌려줄 문자열은 값으로 받기, 이름 없는 namespace는 헤더에 쓰지 않는다 (5줄 `namespace {` → "고쳐줘"로 `namespace underlay::core {`) |
+| 2026-12-01 | BE/src/core/Paths.cpp | 36 | `GetModuleFileNameW`에 `std::wstring::data()` 빌려주고 잘리면 두 배로 다시, `path / L"shaders"`, `GetEnvironmentVariableW`, `find`/`replace` 반복 (차이 없음) |
+| 2026-12-01 | BE/src/render/FullscreenPass.h | 18 | 셰이더 2개+상수 버퍼를 ComPtr로 소유, 경로는 const 참조로 빌리기 (차이 없음) |
+| 2026-12-01 | BE/src/render/FullscreenPass.cpp | 82 | `D3DCompileFromFile`→`ID3DBlob`→`CreateVertexShader`/`CreatePixelShader`, 상수 버퍼와 `static_assert`(16바이트 배수), `Map(WRITE_DISCARD)`, 정점 버퍼 없는 `Draw(3, 0)` (차이 없음) |

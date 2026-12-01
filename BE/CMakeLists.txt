@@ -49,6 +49,8 @@ set(UNDERLAY_CORE_FILES
     src/core/StringConvert.cpp
     src/core/Win32Handle.h
     src/core/CommandQueue.h
+    src/core/Paths.h
+    src/core/Paths.cpp
 )
 underlay_missing_files(core_missing ${UNDERLAY_CORE_FILES})
 if(core_missing)
@@ -109,14 +111,16 @@ set(UNDERLAY_RENDER_FILES
     src/render/RenderCommand.h
     src/render/RenderThread.h
     src/render/RenderThread.cpp
+    src/render/FullscreenPass.h
+    src/render/FullscreenPass.cpp
 )
 underlay_missing_files(render_missing ${UNDERLAY_RENDER_FILES})
 if(render_missing OR NOT TARGET underlay_core)
     message(STATUS "[타이핑 모드] underlay_render 건너뜀 — 아직 없는 파일: ${render_missing}")
 else()
     add_library(underlay_render STATIC ${UNDERLAY_RENDER_FILES})
-    # d3d11·dxgi: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
-    target_link_libraries(underlay_render PUBLIC underlay_core PRIVATE d3d11 dxgi)
+    # d3d11·dxgi·d3dcompiler: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
+    target_link_libraries(underlay_render PUBLIC underlay_core PRIVATE d3d11 dxgi d3dcompiler)
 endif()
 
 # ── underlay.exe: Win32 앱 ──
@@ -141,6 +145,16 @@ else()
     )
     target_include_directories(underlay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources)
     target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor underlay_render)
+
+    # 셰이더(.hlsl)는 실행 중에 컴파일한다 → 빌드할 때마다 underlay.exe 옆 shaders\ 로 바뀐 파일만 복사
+    file(GLOB UNDERLAY_SHADER_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.hlsl)
+    add_custom_target(underlay_shaders ALL
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:underlay>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${UNDERLAY_SHADER_FILES} $<TARGET_FILE_DIR:underlay>/shaders
+        SOURCES ${UNDERLAY_SHADER_FILES}
+        COMMENT "Copying shaders next to underlay.exe"
+    )
+    add_dependencies(underlay underlay_shaders)
 endif()
 
 # ── underlay_spike.exe: Phase 1 검증 스파이크 (D3D 스왑체인이 바탕화면에 보이는지). 평소엔 꺼 둔다 ──

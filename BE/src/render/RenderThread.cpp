@@ -1,11 +1,12 @@
 #include "render/RenderThread.h"
 #include <spdlog/spdlog.h>
 #include <chrono>
-#include <cmath>
 #include <exception>
 #include <optional>
 #include <utility>
+#include "core/Paths.h"
 #include "render/Device.h"
+#include "render/FullscreenPass.h"
 #include "render/SwapTarget.h"
 
 namespace underlay::render {
@@ -14,14 +15,6 @@ using Clock = std::chrono::steady_clock;
 constexpr auto kFrameTime = std::chrono::microseconds(1'000'000 / 60); 
 constexpr auto kPausedWait = std::chrono::milliseconds(1000);
 constexpr auto kFpsLogInterval = std::chrono::seconds(5);
-
-void ColorAt(double seconds, size_t index, float out[4]) {
-	const double phase = seconds * 0.5 + static_cast<double>(index)* 2.0;
-    out[0] = static_cast<float>(0.5 + 0.5 * std::sin(phase));
-    out[1] = static_cast<float>(0.5 + 0.5 * std::sin(phase + 2.1));
-    out[2] = static_cast<float>(0.5 + 0.5 * std::sin(phase + 4.2));
-    out[3] = 1.0f;
-}
 	}  // namespace
 RenderThread::RenderThread(std::vector<AddTarget> targets) : thread_(&RenderThread::Run, this, std::move(targets)){}
 RenderThread::~RenderThread() {
@@ -32,6 +25,9 @@ void RenderThread::Push(RenderCommand command) { queue_.Push(std::move(command))
 void RenderThread::Run(std::vector<AddTarget> initial) {
     try {
         Device device;
+        const std::filesystem::path shaders = core::ShaderDir();
+        FullscreenPass pass(device.Get(), shaders / L"fullscreen_vs.hlsl", shaders / L"test_pattern_ps.hlsl");
+        spdlog::info("render: shaders compiled");
         std::vector<SwapTarget> targets;
         const auto addTarget = [&](const AddTarget& t) {
             targets.emplace_back(device.Get(), t.window, t.width, t.height);
@@ -72,9 +68,8 @@ void RenderThread::Run(std::vector<AddTarget> initial) {
             }
             const double seconds = std::chrono::duration<double>(Clock::now() - start).count();
             for (size_t i = 0; i < targets.size(); ++i) {
-                float color[4];
-                ColorAt(seconds, i, color);
-                targets[i].Clear(device.Context(), color);
+                pass.Draw(device.Context(), targets[i].Target(), targets[i].Width(), targets[i].Height(),
+                          static_cast<float>(seconds), static_cast<UINT>(i));
                 targets[i].Present(0);
             }
             nextFrame += kFrameTime;

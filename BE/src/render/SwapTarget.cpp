@@ -3,7 +3,8 @@
 namespace underlay::render {
 using core::ThrowIfFailed;
 using Microsoft::WRL::ComPtr;
-SwapTarget::SwapTarget(ID3D11Device* device, HWND window, UINT width, UINT height) : window_(window) {
+SwapTarget::SwapTarget(ID3D11Device* device, HWND window, UINT width, UINT height)
+    : window_(window), width_(width), height_(height) {
     ComPtr<IDXGIDevice> dxgiDevice;
     ThrowIfFailed(device->QueryInterface(IID_PPV_ARGS(&dxgiDevice)), "QueryInterface(IDXGIDevice)");
     ComPtr<IDXGIAdapter> adapter;
