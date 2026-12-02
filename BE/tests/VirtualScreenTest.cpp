@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+using underlay::monitor::CursorToMonitorUv;
 using underlay::monitor::DiffMonitors;
 using underlay::monitor::MonitorInfo;
 using underlay::monitor::Rect;
@@ -43,6 +44,31 @@ TEST(VirtualScreen, MonitorAboveHasNegativeTop) {
     EXPECT_EQ(all, (Rect{0, -1080, 2560, 1440}));
     EXPECT_EQ(ToClient(above.bounds, all.left, all.top), (Rect{0, 0, 1920, 1080}));
     EXPECT_EQ(ToClient(Primary().bounds, all.left, all.top), (Rect{0, 1080, 2560, 2520}));
+}
+
+TEST(VirtualScreen, CursorAtCenterOfPrimaryIsHalfHalf) {
+    const auto uv = CursorToMonitorUv(1280, 720, Primary().bounds);
+    EXPECT_FLOAT_EQ(uv.u, 0.5f);
+    EXPECT_FLOAT_EQ(uv.v, 0.5f);
+}
+
+TEST(VirtualScreen, CursorOnLeftMonitorUsesItsOwnOrigin) {
+    const auto uv = CursorToMonitorUv(-1280, 360, Left().bounds);
+    EXPECT_FLOAT_EQ(uv.u, 0.5f);
+    EXPECT_FLOAT_EQ(uv.v, 0.25f);
+}
+
+TEST(VirtualScreen, CursorOnAnotherMonitorIsNotClamped) {
+    // 커서는 주 모니터 가운데, 기준은 왼쪽 모니터 → 오른쪽 바깥 1.5
+    const auto uv = CursorToMonitorUv(1280, 720, Left().bounds);
+    EXPECT_FLOAT_EQ(uv.u, 1.5f);
+    EXPECT_FLOAT_EQ(uv.v, 0.5f);
+}
+
+TEST(VirtualScreen, CursorOnEmptyRectIsZero) {
+    const auto uv = CursorToMonitorUv(100, 100, Rect{});
+    EXPECT_FLOAT_EQ(uv.u, 0.0f);
+    EXPECT_FLOAT_EQ(uv.v, 0.0f);
 }
 
 TEST(VirtualScreen, DiffOfSameListIsEmpty) {

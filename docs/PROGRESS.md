@@ -117,7 +117,12 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
 - Phase 3 단위 1 제시함 (2026-12-02): library 7파일 — PropertyValue.h, Package.h, PackageJson.h, PropertyLayout.h, Package.cpp, PropertyParse.cpp, PropertyLayout.cpp. 계획에서 바뀐 점: Package.cpp가 170줄이 넘어 조절값 읽기·색 읽기를 PropertyParse.cpp로, json 타입을 library 안에서만 쓰는 PackageJson.h로 나눔 → 전체 18 → 20파일. 조절값 이름은 셰이더 매크로가 되므로 식별자 검사 추가
   - Claude: vcpkg.json에 nlohmann-json(3.12.0), CMake `underlay_library`(json은 PRIVATE), tests/PackageTest.cpp(11)·PropertyLayoutTest.cpp(4) → 초안 사본 컴파일 경고 0, 15/15 통과. 타이핑 대기
   - 작성 완료 (2026-12-02): 헤더 4개 차이 없음, Package.cpp·PropertyParse.cpp는 줄바꿈만. PropertyLayout.cpp 12줄 `SlotNeeded`(s 빠짐) + 41줄 `","`·45줄 `""`(문자열 안 공백 — Claude의 첫 대조가 공백 무시 비교라 놓쳤고 ctest MakesNamedMacros가 잡음) → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 여덟 곳에 끼워 넣은 줄 제거
-  - 빌드 경고 0, **ctest 43/43** → **단위 1 완료** (바탕화면 변화 없음)
+  - 빌드 경고 0, **ctest 43/43** → **단위 1 완료** (바탕화면 변화 없음), 커밋 4e52d3d
+- Phase 3 단위 2 제시함 (2026-12-02): [8/20] wallpaper/FrameInput.h(19), [9/20] wallpaper/FrameConstants.h(44) + VirtualScreen.h/.cpp diff(`Uv`, `CursorToMonitorUv`). 계획에서 바뀐 점: 상수 버퍼를 채우는 `MakeFrameConstants`를 ShaderWallpaper.cpp 대신 FrameConstants.h에 둠(순수 함수라 테스트로 바이트 위치까지 확인 가능). 대역·조절값은 `alignas(16) std::array<float, N>`로 둠(float4 배열과 같은 바이트)
+  - Claude: tests/FrameConstantsTest.cpp(3), VirtualScreenTest에 커서 4개 → 초안·diff 사본 컴파일 경고 0, 14/14 통과. diff 승인·타이핑 대기
+  - "diff 승인" → Claude가 VirtualScreen.h/.cpp에 적용 (확인한 사본과 동일). 빌드 경고 0, **ctest 47/47** (커서 4개 포함, FrameConstantsTest는 작성 완료 뒤 CMake 연결). 두 헤더 타이핑 대기
+  - 작성 완료 (2026-12-02): FrameInput.h 코드 차이 없음(주석 생략). FrameConstants.h는 처음엔 저장 전이라 0바이트 → 저장 후 24줄 `kPropertyFloat`(s 빠짐), 4줄 `<wallpaper/FrameInput.h>` → `"..."` → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 아홉 곳에 끼워 넣은 줄 제거, wallpaper 헤더를 underlay_render 목록에, FrameConstantsTest 등록
+  - 빌드 경고 0, **ctest 50/50** → **단위 2 완료** (바탕화면 변화 없음)
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## Phase 2 진행 기록

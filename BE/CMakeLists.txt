@@ -115,6 +115,14 @@ set(UNDERLAY_RENDER_FILES
     src/render/FullscreenPass.h
     src/render/FullscreenPass.cpp
 )
+# wallpaper: RenderThread가 배경을 쓰고 배경이 render의 셰이더 컴파일을 쓰므로, 고리를 피하려고 같은 타깃에 넣는다
+# (폴더·네임스페이스는 underlay::wallpaper로 따로)
+set(UNDERLAY_WALLPAPER_FILES
+    src/wallpaper/FrameInput.h
+    src/wallpaper/FrameConstants.h
+)
+underlay_missing_files(wallpaper_missing ${UNDERLAY_WALLPAPER_FILES})
+list(APPEND UNDERLAY_RENDER_FILES ${UNDERLAY_WALLPAPER_FILES})
 underlay_missing_files(render_missing ${UNDERLAY_RENDER_FILES})
 if(render_missing OR NOT TARGET underlay_core)
     message(STATUS "[타이핑 모드] underlay_render 건너뜀 — 아직 없는 파일: ${render_missing}")
@@ -229,6 +237,10 @@ if(TARGET underlay_monitor)
 endif()
 if(TARGET underlay_library)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_LIBRARY_TEST_FILES})
+endif()
+# wallpaper 헤더(순수 — 링크할 것 없음)가 다 있으면 빌드되는 테스트
+if(NOT wallpaper_missing AND TARGET underlay_core)
+    list(APPEND UNDERLAY_TEST_FILES tests/FrameConstantsTest.cpp)
 endif()
 add_executable(underlay_tests ${UNDERLAY_TEST_FILES})
 target_include_directories(underlay_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)

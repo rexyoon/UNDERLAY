@@ -27,6 +27,13 @@ namespace underlay::monitor {
             Rect ToClient(const Rect & screen, int originX, int originY) {
             return {screen.left - originX, screen.top - originY, screen.right - originX, screen.bottom - originY};
         }
+        Uv CursorToMonitorUv(int x, int y, const Rect& monitor) {
+            if (monitor.Width() <= 0 || monitor.Height() <= 0) {
+                return {};
+            }
+            return {static_cast<float>(x - monitor.left) / static_cast<float>(monitor.Width()),
+                    static_cast<float>(y - monitor.top) / static_cast<float>(monitor.Height())};
+        }
         MonitorChanges DiffMonitors(const std::vector<MonitorInfo>& before, const std::vector<MonitorInfo>& after) {
             MonitorChanges changes;
             for (const MonitorInfo& old : before) {

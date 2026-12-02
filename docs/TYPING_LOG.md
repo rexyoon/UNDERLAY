@@ -55,3 +55,5 @@
 | 2026-12-02 | BE/src/library/Package.cpp | 86 | `json::parse(..., false)`로 예외 없는 파싱, `value("key", 기본값)`, if 안 초기화문, `std::move`로 결과 넘기기 (줄바꿈만 다름) |
 | 2026-12-02 | BE/src/library/PropertyParse.cpp | 92 | `isdigit`에 `unsigned char`로 넣기, `std::from_chars`와 구조 분해, optional로 "실패하면 없음" 돌려주기 (줄바꿈만 다름) |
 | 2026-12-02 | BE/src/library/PropertyLayout.cpp | 75 | `std::string` + 글자 상수 연결 규칙, `std::get_if`로 variant 빌려 보기, `{}` 0 초기화 (12줄 `SlotNeeded` → 링크 오류감, 41·45줄 문자열 공백 → 테스트가 잡음, "고쳐줘"로 수정) |
+| 2026-12-02 | BE/src/wallpaper/FrameInput.h | 13 | 헤더의 `inline constexpr` 상수, `std::array<float, N> x{}`로 0 채우기, `0.0f` float 리터럴 (코드 차이 없음, 주석 생략) |
+| 2026-12-02 | BE/src/wallpaper/FrameConstants.h | 33 | `alignas(16)`로 GPU 16바이트 정렬 맞추기, `static_assert`·`offsetof`로 352바이트 배치를 컴파일 때 못 박기, 헤더 안 `inline` 함수 (24줄 `kPropertyFloat` → 선언 안 된 이름, 4줄 `<>` → `""`, "고쳐줘"로 수정) |
