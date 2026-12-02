@@ -1,9 +1,10 @@
 # PROGRESS
 
 ## 현재 Phase
-Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **완료** (M1 "아이콘 뒤에 색이 깔린다" 달성)
-- 다음: Phase 2 (docs/prompts/phase-2.md) — 실행 계획부터
-- 결정 (2026-11-26, 계획 승인 때):
+Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완료** (보조 모니터 뽑기/꽂기 확인 하나만 못 함 — 사용자 결정으로 넘어감)
+- 다음: Phase 3 (docs/prompts/phase-3.md) — 실행 계획부터
+- 이전: Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-30 완료
+- Phase 1 결정 (2026-11-26, 계획 승인 때):
   1. StringConvert: 잘못된 입력은 예외 없이 U+FFFD로 바꾼다
   2. LayoutDetectorTest 경우: CLASSIC→Classic, RAISED→Raised, Progman 없음→Unknown, 아이콘 호스트 뒤 WorkerW 없음→Unknown
   3. D3D 스파이크: 사용자가 직접 친다, 위치 BE/src/spike/, CMake에서 따로 켠다
@@ -45,6 +46,17 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
     - [x] Direct3D 스파이크 결과 기록 → docs/adr/004-hwnd-flip-swapchain.md (RAISED에서 HWND 플립 스왑체인 보임, 751프레임/10초, DComp 불필요)
   - 확인 못 한 것: 두 번 실행 때 풍선 알림이 화면에 보이는지(알림 도착은 로그로 확인), CLASSIC 구조(이 PC에 없음)
   - 커밋: 74ff63a(단위 1~4), 89c472f(단위 5), ba02cf4(단위 6·ADR 004) — origin main push, CI 초록불 (GitHub Actions run 46356078904 success)
+- 2026-12-02 **Phase 2 완료 보고**
+  - 직접 친 C++ 19파일 (core 3: CommandQueue.h·Paths.h/.cpp, monitor 7, render 9) — 모두 TYPING_LOG에 기록. 기존 파일(App·AppMessages·Main·DesktopHost·TrayIcon·SwapTarget·RenderThread 등)은 승인한 diff로 Claude가 수정. MainWindow.h/.cpp는 MonitorWindow로 대체해 삭제
+  - Claude가 만든 것: tests/CommandQueueTest.cpp(6), tests/VirtualScreenTest.cpp(7), shaders/fullscreen_vs.hlsl·test_pattern_ps.hlsl, CMake(underlay_monitor·underlay_render 라이브러리, 셰이더 복사 타깃 underlay_shaders), app.rc "일시정지", ADR 005
+  - 완료 조건:
+    - [x] 모니터 2대에서 각각 패턴이 움직임 (단위 6, 2026-12-01 16:18 사용자 눈 확인)
+    - [ ] **보조 모니터 뽑았다 꽂으면 자동 복구 — 확인 못 함.** 사용자가 지금 모니터를 끊을 수 없어 넘어가기로 결정(2026-12-02). 같은 경로(모니터 목록 비교 → 다시 붙이기)는 배율 변경으로 확인함 → 백로그
+    - [x] 배율 100% / 150%에서 흐리지 않음 — 5초 점검이 배율 변경을 감지해 다시 붙임(dpi 144/96), PerMonitorV2라 물리 픽셀 그대로 (단위 7)
+    - [x] 렌더 스레드 종료·재시작 때 누수 경고 없음 — D3D Live 보고에 ID3D11Device 하나뿐 (단위 5 종료, 단위 7 재시작 2번)
+    - [x] 테스트 통과 ctest 28/28, 빌드 경고 0 · 프레임 박자 ADR 005 확정(timer 기본)
+  - 알게 된 것: 배율만 바꾸면 숨은 창에 알림이 오지 않는다 / 스레드 하나가 두 모니터에 Present하면 가장 느린 모니터 속도로 끌려간다 / Git Bash로 `\\localhost` 로그를 읽으면 옛 내용이 보일 수 있다(PowerShell로 읽기)
+  - 커밋: a7e8e72(단위 1~3), c9dec58(4), d0596dd(5), 2cb8b65(6), a0de0c7(7), b7a13ca(8) + 이번 완료 커밋
 
 ## Phase 1 진행 기록
 - Phase 1 단위 1 (core 도구):
@@ -101,6 +113,10 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
 - 단위 5 커밋 89c472f (2026-11-30)
 
 ## 다음 할 일
+- Phase 3 실행 계획 (docs/prompts/phase-3.md)
+- docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
+
+## Phase 2 진행 기록
 - Phase 2 실행 계획 **승인** (2026-11-30): 직접 칠 19파일, 단위 8개. 결정 5개 모두 추천안 — 1) 트레이 "일시정지" 켬(단위 5) 2) MonitorWindow가 넘겨받으면 MainWindow 삭제(직전에 다시 확인) 3) 박자 방식은 실행 인자 `--pacing=vsync|primary|timer` 4) 기본 어댑터 + 로그 5) 테스트 기대값은 계획의 경우·숫자 그대로
 - Phase 2 단위 1 제시함 (2026-11-30): [1/19] core/CommandQueue.h(74). Claude: tests/CommandQueueTest.cpp(6개) → 초안과 함께 미리 돌려 6/6 통과, 경고 0. CMake 연결은 작성 완료 후
 - 사용자 요청 "하나씩 말고 여러 개" → 단위 2·3을 함께 제시 (2026-11-30): [2/19] monitor/MonitorInfo.h(29), [3/19] VirtualScreen.h(28), [4/19] VirtualScreen.cpp(53), [5/19] MonitorManager.h(22), [6/19] MonitorManager.cpp(69) + Main.cpp diff(시작 때 모니터 로그). Claude: tests/VirtualScreenTest.cpp(7개) → 초안으로 7/7 통과, 경고 0. 초안 프로브 결과: 모니터 2대, 가상 화면 (-2560,0)-(2560,1440), 둘 다 dpi 96, id는 `\\?\DISPLAY#SAM716E...`(주)·`SAM716D`(왼쪽) 인터페이스 경로
@@ -143,8 +159,8 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
   - 사본 빌드 경고 0. Claude가 방식마다 27초 측정: timer 평균 59.0fps·cpu 6.1%, vsync 59.6·6.8%, primary 59.7·9.4% (코어 하나 기준, Debug). 모니터: 주 DISPLAY5 75Hz, 왼쪽 DISPLAY6 59Hz, 둘 다 Intel UHD 750 → 한 루프가 가장 느린 모니터에 끌려가 셋 다 60
   - Claude: docs/adr/005-frame-pacing.md 초안(제안: timer 기본, vsync/primary는 진단용). diff·ADR 결정 승인 대기
   - "diff 승인, timer 확정" → Claude가 6파일 적용(사본과 동일), ADR 005 상태 확정 → 빌드 경고 0, ctest 28/28. F5 확인 대기(`frame pacing: timer`, `fps, cpu %`)
-  - [x] F5 확인 (2026-12-02 10:33, VS): `frame pacing: timer` → RAISED 두 모니터 붙음 → `thread started, 2 targets, pacing timer` → 59.6~60.2 fps, cpu 4.1~9.4% (6개 평균 약 6.9%, 측정값 6.1%와 비슷). 끝에 종료 로그 없음(Shift+F5로 보임 — 트레이 종료 경로는 단위 5·7에서 확인함) → **단위 8 완료**, 커밋 대기
-- docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
+  - [x] F5 확인 (2026-12-02 10:33, VS): `frame pacing: timer` → RAISED 두 모니터 붙음 → `thread started, 2 targets, pacing timer` → 59.6~60.2 fps, cpu 4.1~9.4% (6개 평균 약 6.9%, 측정값 6.1%와 비슷). 끝에 종료 로그 없음(Shift+F5로 보임 — 트레이 종료 경로는 단위 5·7에서 확인함) → **단위 8 완료**, 커밋 b7a13ca
+  - 보조 모니터 끊기/연결 재시도 (2026-12-02 10:40): 그 사이 앱이 꺼져 있어 기록 없음(마지막 로그 10:34:21). 사용자 "못 끊어, 다음 단계로" → 확인 못 한 채 Phase 2 완료
 
 ## 막힌 것
 - (없음)
@@ -155,3 +171,8 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
 - MainWindow::WndProc도 App처럼 콜백 경계에서 예외를 잡아 로그하기, 쓰이지 않게 된 MainWindow::Show 정리
 - 스파이크 옵션이 Visual Studio 시작 항목에 안 보임 (명령줄 캐시에만 켜져 있음). 필요하면 CMakePresets에 스파이크용 프리셋 추가
 - 크래시 때 처리되지 않은 예외 필터로 바탕화면 복구 + 다음 실행 때 한 번 더 정리 (03-desktop 표, Phase 1 범위 밖)
+- **보조 모니터 뽑기/꽂기 자동 복구 수동 확인** (Phase 2 완료 조건 중 못 한 것). 기대: `monitors changed: 0 added, 1 removed` → `thread started, 1 targets`, 다시 꽂으면 `1 added` → `2 targets`
+- D3D 장치 잃음(DXGI_ERROR_DEVICE_REMOVED/RESET) 처리 — Present 실패 때 장치부터 다시 만들기
+- 모니터별 박자(대기 가능 스왑체인 또는 모니터별 렌더 스레드) — ADR 005의 다시 검토할 조건
+- Release 빌드에서 CPU% 다시 재기 (ADR 005 측정은 Debug + 디버그 레이어)
+- Main.cpp `ParsePacing`은 순수 로직인데 테스트가 없음 — 설정이 들어오는 Phase에서 옮기며 테스트
