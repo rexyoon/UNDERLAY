@@ -11,10 +11,11 @@
 
 namespace underlay::app {
 
-App::App(HINSTANCE instance)
+App::App(HINSTANCE instance, render::Pacing pacing)
     : instance_(instance),
       taskbarCreated_(RegisterWindowMessageW(L"TaskbarCreated")),
-      activate_(SingleInstance::ActivateMessage()) {
+      activate_(SingleInstance::ActivateMessage()),
+      pacing_(pacing) {
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = &App::WndProc;
@@ -80,11 +81,11 @@ bool App::Reattach() {
 void App::StartRenderer() {
     std::vector<render::AddTarget> targets;
     for (const AttachedMonitor& attached : attached_) {
-        const monitor::Rect& bounds = attached.window->Monitor().bounds;
-        targets.push_back({attached.window->Handle(), static_cast<UINT>(bounds.Width()),
-                           static_cast<UINT>(bounds.Height())});
+        const monitor::MonitorInfo& info = attached.window->Monitor();
+        targets.push_back({attached.window->Handle(), static_cast<UINT>(info.bounds.Width()),
+                           static_cast<UINT>(info.bounds.Height()), info.primary});
     }
-    renderer_ = std::make_unique<render::RenderThread>(std::move(targets));
+    renderer_ = std::make_unique<render::RenderThread>(std::move(targets), pacing_);
     if (paused_) {
         renderer_->Push(render::SetPaused{true});  // 다시 붙인 뒤에도 일시정지 상태를 이어 간다
     }

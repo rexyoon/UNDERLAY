@@ -138,7 +138,12 @@ Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-26 승인, 2026-11-30 **�
   - 보강안: 5초 점검 타이머에서도 모니터 목록을 비교(`OnDisplaySettled` → `bool ReattachIfMonitorsChanged()`로 바꿔 두 타이머가 같이 씀). 사본 빌드 경고 0. diff 승인 대기
   - "diff 승인" → Claude가 3파일 적용(사본과 동일). 켜져 있던 17:05 실행은 traypoke exit로 정상 종료(code0) → 빌드 경고 0, ctest 28/28. 13초 실행: 5초 점검 2번 동안 다시 붙이지 않음, code0. 배율 150% 재확인 대기
   - [x] 배율 재확인 (17:21 F5): 150% → 17:22:23 5초 점검이 `monitors changed: 0 added, 0 removed, 1 changed` → 다시 붙이기 1.6초 → 주 모니터 `dpi 144`, `thread started, 2 targets`. 100% → 17:22:37 같은 경로로 `dpi 96`. 다시 붙인 뒤 첫 5초 54~56 fps, 그다음 59 fps대. 끝에 종료 로그 없음(Shift+F5로 보임)
-  - [x] 렌더 스레드 재시작 2번(17:22:23·37) 때 VS 출력 창 D3D Live 보고: 모두 ID3D11Device 하나뿐 → 누수 없음 → **단위 7 완료** (보조 모니터 끊기/연결만 미룸 — Phase 2 완료 보고 전에)
+  - [x] 렌더 스레드 재시작 2번(17:22:23·37) 때 VS 출력 창 D3D Live 보고: 모두 ID3D11Device 하나뿐 → 누수 없음 → **단위 7 완료** (보조 모니터 끊기/연결만 미룸 — Phase 2 완료 보고 전에), 커밋 a0de0c7
+- Phase 2 단위 8 제시함 (2026-12-01): 새 파일 없음, diff 6파일 — RenderCommand.h(`enum class Pacing` + ToString, AddTarget에 `primary`), RenderThread.h/.cpp(박자 방식 받기, Present(1/0) 선택, timer일 때만 sleep, fps 로그에 프로세스 CPU% 추가 `GetProcessTimes`), App.h/.cpp(pacing 전달, 주 모니터 표시), Main.cpp(`--pacing=` 읽기)
+  - 사본 빌드 경고 0. Claude가 방식마다 27초 측정: timer 평균 59.0fps·cpu 6.1%, vsync 59.6·6.8%, primary 59.7·9.4% (코어 하나 기준, Debug). 모니터: 주 DISPLAY5 75Hz, 왼쪽 DISPLAY6 59Hz, 둘 다 Intel UHD 750 → 한 루프가 가장 느린 모니터에 끌려가 셋 다 60
+  - Claude: docs/adr/005-frame-pacing.md 초안(제안: timer 기본, vsync/primary는 진단용). diff·ADR 결정 승인 대기
+  - "diff 승인, timer 확정" → Claude가 6파일 적용(사본과 동일), ADR 005 상태 확정 → 빌드 경고 0, ctest 28/28. F5 확인 대기(`frame pacing: timer`, `fps, cpu %`)
+  - [x] F5 확인 (2026-12-02 10:33, VS): `frame pacing: timer` → RAISED 두 모니터 붙음 → `thread started, 2 targets, pacing timer` → 59.6~60.2 fps, cpu 4.1~9.4% (6개 평균 약 6.9%, 측정값 6.1%와 비슷). 끝에 종료 로그 없음(Shift+F5로 보임 — 트레이 종료 경로는 단위 5·7에서 확인함) → **단위 8 완료**, 커밋 대기
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## 막힌 것

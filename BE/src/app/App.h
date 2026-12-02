@@ -15,7 +15,7 @@
 namespace underlay::app {
 	class App {
 		public:
-			explicit App(HINSTANCE instance);
+			App(HINSTANCE instance, render::Pacing pacing);
 			~App();
 			App(const App&) = delete;
                         App& operator=(const App&) = delete;
@@ -51,5 +51,6 @@ namespace underlay::app {
 					std::vector<AttachedMonitor> attached_;  // 모니터마다 하나
 					std::unique_ptr<render::RenderThread> renderer_;  // 창들을 빌려 그린다: 창보다 먼저 멈춰야 한다
 					bool paused_ = false;  // 트레이 "일시정지" 상태
+					render::Pacing pacing_ = render::Pacing::kTimer;  // 실행 인자 --pacing=
         };
 }

@@ -3,6 +3,7 @@
 #include <spdlog/spdlog.h>
 
 #include <exception>
+#include <string_view>
 
 #include "app/App.h"
 #include "app/SingleInstance.h"
@@ -12,13 +13,31 @@
 
 namespace{
     // App은 이 함수 안에서만 산다: 돌아오기 전에 소멸자가 트레이 제거·바탕화면 복구를 끝낸다
-    int RunApp(HINSTANCE instance){
-        underlay::app::App app(instance);
+    int RunApp(HINSTANCE instance, underlay::render::Pacing pacing){
+        underlay::app::App app(instance, pacing);
         return app.Run();
     }
 
+    // 실행 인자 --pacing=timer|vsync|primary (Phase 2 측정용). 없거나 모르는 값이면 timer
+    underlay::render::Pacing ParsePacing(std::wstring_view commandLine) {
+        using underlay::render::Pacing;
+        constexpr std::wstring_view kKey = L"--pacing=";
+        const size_t at = commandLine.find(kKey);
+        if (at == std::wstring_view::npos) {
+            return Pacing::kTimer;
+        }
+        const std::wstring_view value = commandLine.substr(at + kKey.size());
+        if (value.starts_with(L"vsync")) {
+            return Pacing::kVsync;
+        }
+        if (value.starts_with(L"primary")) {
+            return Pacing::kPrimary;
+        }
+        return Pacing::kTimer;
+    }
+
 }
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int){
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR commandLine, int){
     try{
         underlay::core::InitLog();
         spdlog::info("UNDERLAY starting");
@@ -32,7 +51,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int){
         const underlay::desktop::Win32WindowTree tree;
         spdlog::info("desktop layout: {}", underlay::desktop::ToString(underlay::desktop::DetectLayout(tree)));
         underlay::desktop::LogDesktopWindowTree();
-        const int exitCode = RunApp(instance);
+        const underlay::render::Pacing pacing = ParsePacing(commandLine);
+        spdlog::info("frame pacing: {}", underlay::render::ToString(pacing));
+        const int exitCode = RunApp(instance, pacing);
         spdlog::info("UNDERLAY exiting (code{})", exitCode);
         underlay::core::ShutdownLog();
         return exitCode;

@@ -7,13 +7,13 @@
 namespace underlay::render {
 class RenderThread {
 public:
-    explicit RenderThread(std::vector<AddTarget> targets); 
+    RenderThread(std::vector<AddTarget> targets, Pacing pacing);
     ~RenderThread();                                      
     RenderThread(const RenderThread&) = delete;
     RenderThread& operator=(const RenderThread&) = delete;
     void Push(RenderCommand command);
 private:
-    void Run(std::vector<AddTarget> targets); 
+    void Run(std::vector<AddTarget> targets, Pacing pacing);
     core::CommandQueue<RenderCommand> queue_;
     std::thread thread_; 
 };
