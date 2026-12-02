@@ -48,3 +48,10 @@
 | 2026-12-01 | BE/src/core/Paths.cpp | 36 | `GetModuleFileNameW`에 `std::wstring::data()` 빌려주고 잘리면 두 배로 다시, `path / L"shaders"`, `GetEnvironmentVariableW`, `find`/`replace` 반복 (차이 없음) |
 | 2026-12-01 | BE/src/render/FullscreenPass.h | 18 | 셰이더 2개+상수 버퍼를 ComPtr로 소유, 경로는 const 참조로 빌리기 (차이 없음) |
 | 2026-12-01 | BE/src/render/FullscreenPass.cpp | 82 | `D3DCompileFromFile`→`ID3DBlob`→`CreateVertexShader`/`CreatePixelShader`, 상수 버퍼와 `static_assert`(16바이트 배수), `Map(WRITE_DISCARD)`, 정점 버퍼 없는 `Draw(3, 0)` (차이 없음) |
+| 2026-12-02 | BE/src/library/PropertyValue.h | 32 | 순수 로직 구조체, `std::variant<float, Color>`, C++20 `operator== = default` (차이 없음) |
+| 2026-12-02 | BE/src/library/Package.h | 43 | `std::optional`(Kotlin `T?`)로 결과 담기, `std::function`으로 "파일 있나?"를 바꿔 끼우기, 예외 대신 오류 목록 (차이 없음) |
+| 2026-12-02 | BE/src/library/PackageJson.h | 19 | 라이브러리 안에서만 쓰는 내부 헤더(json을 밖에 숨기기), `ordered_json`(LinkedHashMap처럼 순서 유지), 타입 별칭 `using` (차이 없음) |
+| 2026-12-02 | BE/src/library/PropertyLayout.h | 30 | 헤더의 `constexpr int`(Kotlin `const val`), 고정 크기 `std::array` (차이 없음) |
+| 2026-12-02 | BE/src/library/Package.cpp | 86 | `json::parse(..., false)`로 예외 없는 파싱, `value("key", 기본값)`, if 안 초기화문, `std::move`로 결과 넘기기 (줄바꿈만 다름) |
+| 2026-12-02 | BE/src/library/PropertyParse.cpp | 92 | `isdigit`에 `unsigned char`로 넣기, `std::from_chars`와 구조 분해, optional로 "실패하면 없음" 돌려주기 (줄바꿈만 다름) |
+| 2026-12-02 | BE/src/library/PropertyLayout.cpp | 75 | `std::string` + 글자 상수 연결 규칙, `std::get_if`로 variant 빌려 보기, `{}` 0 초기화 (12줄 `SlotNeeded` → 링크 오류감, 41·45줄 문자열 공백 → 테스트가 잡음, "고쳐줘"로 수정) |

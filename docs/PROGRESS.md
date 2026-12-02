@@ -56,7 +56,7 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
     - [x] 렌더 스레드 종료·재시작 때 누수 경고 없음 — D3D Live 보고에 ID3D11Device 하나뿐 (단위 5 종료, 단위 7 재시작 2번)
     - [x] 테스트 통과 ctest 28/28, 빌드 경고 0 · 프레임 박자 ADR 005 확정(timer 기본)
   - 알게 된 것: 배율만 바꾸면 숨은 창에 알림이 오지 않는다 / 스레드 하나가 두 모니터에 Present하면 가장 느린 모니터 속도로 끌려간다 / Git Bash로 `\\localhost` 로그를 읽으면 옛 내용이 보일 수 있다(PowerShell로 읽기)
-  - 커밋: a7e8e72(단위 1~3), c9dec58(4), d0596dd(5), 2cb8b65(6), a0de0c7(7), b7a13ca(8) + 이번 완료 커밋
+  - 커밋: a7e8e72(단위 1~3), c9dec58(4), d0596dd(5), 2cb8b65(6), a0de0c7(7), b7a13ca(8), 14ad182(완료 보고) — origin main push, CI 초록불 (GitHub Actions run 46790054274 success)
 
 ## Phase 1 진행 기록
 - Phase 1 단위 1 (core 도구):
@@ -113,7 +113,11 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
 - 단위 5 커밋 89c472f (2026-11-30)
 
 ## 다음 할 일
-- Phase 3 실행 계획 (docs/prompts/phase-3.md)
+- Phase 3 실행 계획 제시함 (2026-12-02): 직접 칠 18파일, 단위 6개, 결정 5개(오버레이 방식·조절값 배정·배경 폴더 위치·의존성 nlohmann-json/imgui·테스트 기대값) — **승인, 추천안 모두** (2026-12-02): 1) 오류 오버레이는 Dear ImGui(DX11 백엔드만) 2) 조절값은 순서대로 빈틈없이 + 이름 매크로 자동 생성 3) Debug는 CMake가 FE/wallpapers 원본 경로를 넣고, 없으면 exe 옆 wallpapers\ 4) nlohmann-json(ordered_json)·imgui[dx11-binding] 추가 5) 테스트 기대값은 계획 그대로
+- Phase 3 단위 1 제시함 (2026-12-02): library 7파일 — PropertyValue.h, Package.h, PackageJson.h, PropertyLayout.h, Package.cpp, PropertyParse.cpp, PropertyLayout.cpp. 계획에서 바뀐 점: Package.cpp가 170줄이 넘어 조절값 읽기·색 읽기를 PropertyParse.cpp로, json 타입을 library 안에서만 쓰는 PackageJson.h로 나눔 → 전체 18 → 20파일. 조절값 이름은 셰이더 매크로가 되므로 식별자 검사 추가
+  - Claude: vcpkg.json에 nlohmann-json(3.12.0), CMake `underlay_library`(json은 PRIVATE), tests/PackageTest.cpp(11)·PropertyLayoutTest.cpp(4) → 초안 사본 컴파일 경고 0, 15/15 통과. 타이핑 대기
+  - 작성 완료 (2026-12-02): 헤더 4개 차이 없음, Package.cpp·PropertyParse.cpp는 줄바꿈만. PropertyLayout.cpp 12줄 `SlotNeeded`(s 빠짐) + 41줄 `","`·45줄 `""`(문자열 안 공백 — Claude의 첫 대조가 공백 무시 비교라 놓쳤고 ctest MakesNamedMacros가 잡음) → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 여덟 곳에 끼워 넣은 줄 제거
+  - 빌드 경고 0, **ctest 43/43** → **단위 1 완료** (바탕화면 변화 없음)
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## Phase 2 진행 기록

@@ -5,6 +5,7 @@
   "builtin-baseline": "8a8f873fe679ce404d25639fe354631323b1b1a9",
   "dependencies": [
     "spdlog",
-    "gtest"
+    "gtest",
+    "nlohmann-json"
   ]
 }

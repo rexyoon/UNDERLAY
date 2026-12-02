@@ -39,6 +39,7 @@ target_compile_definitions(underlay_options INTERFACE
 
 find_package(spdlog CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
 
 # ── underlay_core: 앱과 테스트가 함께 쓰는 정적 라이브러리 ──
 set(UNDERLAY_CORE_FILES
@@ -123,6 +124,26 @@ else()
     target_link_libraries(underlay_render PUBLIC underlay_core PRIVATE d3d11 dxgi d3dcompiler)
 endif()
 
+# ── underlay_library: 패키지 읽기·검증 (순수 로직 — Windows 헤더 없음, 테스트도 쓴다) ──
+set(UNDERLAY_LIBRARY_FILES
+    src/library/PropertyValue.h
+    src/library/Package.h
+    src/library/Package.cpp
+    src/library/PackageJson.h
+    src/library/PropertyParse.cpp
+    src/library/PropertyLayout.h
+    src/library/PropertyLayout.cpp
+)
+underlay_missing_files(library_missing ${UNDERLAY_LIBRARY_FILES})
+if(library_missing)
+    message(STATUS "[타이핑 모드] underlay_library 건너뜀 — 아직 없는 파일: ${library_missing}")
+else()
+    add_library(underlay_library STATIC ${UNDERLAY_LIBRARY_FILES})
+    target_include_directories(underlay_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    # json은 Package.cpp 안에서만 쓴다 → PRIVATE (헤더를 include하는 쪽은 json을 몰라도 된다)
+    target_link_libraries(underlay_library PUBLIC underlay_options PRIVATE nlohmann_json::nlohmann_json)
+endif()
+
 # ── underlay.exe: Win32 앱 ──
 set(UNDERLAY_APP_FILES
     src/app/SingleInstance.h
@@ -192,6 +213,11 @@ set(UNDERLAY_DESKTOP_TEST_FILES
 set(UNDERLAY_MONITOR_TEST_FILES
     tests/VirtualScreenTest.cpp
 )
+# underlay_library가 있어야 빌드되는 테스트
+set(UNDERLAY_LIBRARY_TEST_FILES
+    tests/PackageTest.cpp
+    tests/PropertyLayoutTest.cpp
+)
 if(TARGET underlay_core)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_CORE_TEST_FILES})
 endif()
@@ -200,6 +226,9 @@ if(TARGET underlay_desktop)
 endif()
 if(TARGET underlay_monitor)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_MONITOR_TEST_FILES})
+endif()
+if(TARGET underlay_library)
+    list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_LIBRARY_TEST_FILES})
 endif()
 add_executable(underlay_tests ${UNDERLAY_TEST_FILES})
 target_include_directories(underlay_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -211,6 +240,9 @@ elseif(TARGET underlay_core)
 endif()
 if(TARGET underlay_monitor)
     target_link_libraries(underlay_tests PRIVATE underlay_monitor)
+endif()
+if(TARGET underlay_library)
+    target_link_libraries(underlay_tests PRIVATE underlay_library)
 endif()
 # 테스트 목록은 ctest 실행 때 읽는다 (빌드 직후엔 vcpkg DLL 복사 전일 수 있어서)
 gtest_discover_tests(underlay_tests DISCOVERY_MODE PRE_TEST)
