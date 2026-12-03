@@ -2,12 +2,15 @@
 #include <spdlog/spdlog.h>
 #include <chrono>
 #include <exception>
+#include <memory>
 #include <optional>
 #include <utility>
 #include "core/Paths.h"
+#include "monitor/VirtualScreen.h"
 #include "render/Device.h"
 #include "render/FullscreenPass.h"
 #include "render/SwapTarget.h"
+#include "wallpaper/ShaderWallpaper.h"
 
 namespace underlay::render {
 	namespace {
@@ -28,6 +31,23 @@ double ProcessCpuSeconds() {
     };
     return toSeconds(kernel) + toSeconds(user);
 }
+
+// 모니터 하나: 스왑체인 + 화면 좌표 + 그 위의 배경 (배경의 주인은 이 Screen)
+struct Screen {
+    SwapTarget swap;
+    monitor::Rect bounds;
+    std::unique_ptr<wallpaper::IWallpaper> wallpaper;
+};
+
+// 패키지가 하나도 없을 때 보여 줄 엔진 기본 배경 (shaders\test_pattern_ps.hlsl)
+LoadWallpaper TestPattern() {
+    LoadWallpaper load;
+    load.folder = core::ShaderDir();
+    load.package.format = 1;
+    load.package.title = "test pattern";
+    load.package.entry = "test_pattern_ps.hlsl";
+    return load;
+}
 	}  // namespace
 RenderThread::RenderThread(std::vector<AddTarget> targets, Pacing pacing)
     : thread_(&RenderThread::Run, this, std::move(targets), pacing) {}
@@ -40,23 +60,50 @@ void RenderThread::Run(std::vector<AddTarget> initial, Pacing pacing) {
     try {
         Device device;
         const std::filesystem::path shaders = core::ShaderDir();
-        FullscreenPass pass(device.Get(), shaders / L"fullscreen_vs.hlsl", shaders / L"test_pattern_ps.hlsl");
-        spdlog::info("render: shaders compiled");
-        std::vector<SwapTarget> targets;
-        size_t primary = 0;  // 주 모니터의 targets 번호
+        const FullscreenPass pass(device.Get(), shaders / L"fullscreen_vs.hlsl");
+        const wallpaper::RenderContext context{device.Get(), device.Context(), &pass, shaders};
+        LoadWallpaper current = TestPattern();
+        std::vector<Screen> screens;
+        size_t primary = 0;  // 주 모니터의 screens 번호
+        // 모니터마다 같은 패키지를 불러오니 결과(오류 문구)도 같다 → 첫 모니터 것만 로그로
+        const auto logResult = [&] {
+            const std::string error = screens.empty() ? std::string() : screens.front().wallpaper->Error();
+            if (error.empty()) {
+                spdlog::info("render: wallpaper '{}' loaded", current.package.title);
+            } else {
+                spdlog::error("render: wallpaper '{}' failed, keeping the previous image:\n{}", current.package.title,
+                              error);
+            }
+        };
+        const auto loadAll = [&] {
+            for (Screen& s : screens) {
+                s.wallpaper->Load(current.package, current.folder, context);
+            }
+            logResult();
+        };
         const auto addTarget = [&](const AddTarget& t) {
             if (t.primary) {
-                primary = targets.size();
+                primary = screens.size();
             }
-            targets.emplace_back(device.Get(), t.window, t.width, t.height);
+            const UINT width = static_cast<UINT>(t.bounds.Width());
+            const UINT height = static_cast<UINT>(t.bounds.Height());
+            Screen screen{SwapTarget(device.Get(), t.window, width, height), t.bounds,
+                          std::make_unique<wallpaper::ShaderWallpaper>()};
+            screen.wallpaper->Resize(width, height);
+            screen.wallpaper->Load(current.package, current.folder, context);
+            screens.push_back(std::move(screen));
             };
         for (const AddTarget& t : initial) {
             addTarget(t);
         }
-        spdlog::info("render: thread started, {} targets, pacing {}", targets.size(), ToString(pacing));
+        logResult();
+        spdlog::info("render: thread started, {} targets, pacing {}", screens.size(), ToString(pacing));
         bool paused = false;
         bool running = true;
         const Clock::time_point start = Clock::now();
+        Clock::time_point lastFrame = start;  // 일시정지 동안은 시간을 쌓지 않는다
+        double seconds = 0.0;
+        POINT cursor{};  // 잠금 화면에서는 GetCursorPos가 실패한다 → 마지막 값을 쓴다
         Clock::time_point nextFrame = start;
         Clock::time_point fpsSince = start;
         double cpuSince = ProcessCpuSeconds();
@@ -74,10 +121,20 @@ void RenderThread::Run(std::vector<AddTarget> initial, Pacing pacing) {
                 }
                 else if (const auto* pause = std::get_if<SetPaused>(&command)) {
                     paused = pause->paused;
-                    nextFrame = fpsSince = Clock::now();
+                    nextFrame = fpsSince = lastFrame = Clock::now();
                     cpuSince = ProcessCpuSeconds();
                     frames = 0;
+                    for (Screen& s : screens) {
+                        s.wallpaper->SetPaused(paused);
+                    }
                     spdlog::info("render: {}", paused ? "paused" : "resumed");
+                }
+                else if (const auto* load = std::get_if<LoadWallpaper>(&command)) {
+                    current = *load;
+                    loadAll();
+                }
+                else if (std::holds_alternative<ReloadWallpaper>(command)) {
+                    loadAll();
                 }
                 else {
                     running = false;
@@ -86,13 +143,24 @@ void RenderThread::Run(std::vector<AddTarget> initial, Pacing pacing) {
             if (!running || paused) {
                 continue;
             }
-            const double seconds = std::chrono::duration<double>(Clock::now() - start).count();
-            for (size_t i = 0; i < targets.size(); ++i) {
-                pass.Draw(device.Context(), targets[i].Target(), targets[i].Width(), targets[i].Height(),
-                          static_cast<float>(seconds), static_cast<UINT>(i));
+            const Clock::time_point now = Clock::now();
+            const double delta = std::chrono::duration<double>(now - lastFrame).count();
+            lastFrame = now;
+            seconds += delta;
+            GetCursorPos(&cursor);  // 실패하면 cursor는 그대로 (마지막 값)
+            wallpaper::FrameInput input;
+            input.seconds = static_cast<float>(seconds);
+            input.deltaSeconds = static_cast<float>(delta);
+            for (size_t i = 0; i < screens.size(); ++i) {
+                Screen& s = screens[i];
+                const monitor::Uv uv = monitor::CursorToMonitorUv(cursor.x, cursor.y, s.bounds);
+                input.cursorU = uv.u;
+                input.cursorV = uv.v;
+                s.wallpaper->Update(input);
+                s.wallpaper->Draw(s.swap.Target());
                 // Present(1) = 다음 수직 동기까지 기다렸다가 화면에 낸다 (그 모니터의 주사율로 박자가 맞는다)
                 const bool waitVsync = pacing == Pacing::kVsync || (pacing == Pacing::kPrimary && i == primary);
-                targets[i].Present(waitVsync ? 1 : 0);
+                s.swap.Present(waitVsync ? 1 : 0);
             }
             if (pacing == Pacing::kTimer) {
                 nextFrame += kFrameTime;
@@ -112,7 +180,7 @@ void RenderThread::Run(std::vector<AddTarget> initial, Pacing pacing) {
                 frames = 0;
             }
         }
-        targets.clear();
+        screens.clear();  // 배경·스왑체인을 장치보다 먼저 놓는다 (Device 소멸자가 남은 객체를 보고한다)
         spdlog::info("render: thread stopped");
     }
     catch (const std::exception& e) {

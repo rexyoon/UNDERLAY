@@ -122,7 +122,13 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
   - Claude: tests/FrameConstantsTest.cpp(3), VirtualScreenTest에 커서 4개 → 초안·diff 사본 컴파일 경고 0, 14/14 통과. diff 승인·타이핑 대기
   - "diff 승인" → Claude가 VirtualScreen.h/.cpp에 적용 (확인한 사본과 동일). 빌드 경고 0, **ctest 47/47** (커서 4개 포함, FrameConstantsTest는 작성 완료 뒤 CMake 연결). 두 헤더 타이핑 대기
   - 작성 완료 (2026-12-02): FrameInput.h 코드 차이 없음(주석 생략). FrameConstants.h는 처음엔 저장 전이라 0바이트 → 저장 후 24줄 `kPropertyFloat`(s 빠짐), 4줄 `<wallpaper/FrameInput.h>` → `"..."` → "고쳐줘"로 Claude가 수정. CMake: Visual Studio가 아홉 곳에 끼워 넣은 줄 제거, wallpaper 헤더를 underlay_render 목록에, FrameConstantsTest 등록
-  - 빌드 경고 0, **ctest 50/50** → **단위 2 완료** (바탕화면 변화 없음)
+  - 빌드 경고 0, **ctest 50/50** → **단위 2 완료** (바탕화면 변화 없음), 커밋 cc30b5e
+- Phase 3 단위 3 제시함 (2026-12-02): [10/20] render/ShaderCompiler.h(27), [11/20] wallpaper/IWallpaper.h(43), [12/20] wallpaper/ShaderWallpaper.h(40), [13/20] render/ShaderCompiler.cpp(75), [14/20] wallpaper/ShaderWallpaper.cpp(110) + diff 5파일(FullscreenPass.h/.cpp: 정점 셰이더와 그리기만, RenderCommand.h: AddTarget이 모니터 사각형을 받음·LoadWallpaper·ReloadWallpaper, RenderThread.cpp: 모니터마다 IWallpaper·커서·일시정지 동안 시간 멈춤, App.cpp: AddTarget 한 줄). Claude: shaders/prelude.hlsli, test_pattern_ps.hlsl을 프렐류드 규약으로(+커서 고리), CMake(작성 완료 뒤)
+  - 계획에서 바뀐 점: `IWallpaper::Load`가 패키지 폴더를 따로 받음(Package에는 폴더가 없어서), `Error()` 추가(단위 6 오버레이용), App.cpp diff가 단위 4보다 먼저 한 줄. 테스트 패턴의 모니터별 위상(iMonitor)은 새 cbuffer에 없어서 뺌
+  - 사본 확인: 앱 전체 컴파일·rc·링크 경고 0. D3DCompile 프로브: 정상 컴파일, 세미콜론 빠짐 → `main.hlsl(11,5-9): error X3000`(#line으로 패키지 파일 기준 줄 번호). 발견: UTF-8 BOM이 붙은 파일은 "Illegal character"로 실패 → ReadTextFile에서 BOM 제거, 프로브로 확인
+  - 작성 완료 (2026-12-03): 두 .cpp는 코드 차이 없음(줄바꿈만). ShaderCompiler.h 3줄 `<wrl.client.h>`, IWallpaper.h 15줄 멤버 이름 `device` 빠짐, IWallpaper 안에 ShaderWallpaper의 override·private 멤버가 들어가고 순수 가상 함수가 빠짐(ShaderWallpaper.h에는 private 부분이 없음) → "고쳐줘"로 Claude가 수정
+  - "diff 승인" → Claude가 diff 5파일(확인한 사본과 동일), shaders/prelude.hlsli·test_pattern_ps.hlsl, CMake 적용(underlay_library를 render 앞으로, render가 library·monitor를 PUBLIC 링크 — RenderCommand.h가 Package·Rect를 노출해서 계획의 PRIVATE에서 바꿈, 셰이더 복사에 *.hlsli, FrameConstantsTest 조건을 순수 헤더 두 개로). Visual Studio가 끼워 넣은 줄은 이번엔 없음
+  - 빌드 경고 0, **ctest 50/50**. F5 수동 확인 통과 (2026-12-03): 같은 테스트 패턴 + 커서 모니터에만 흰 고리, 일시정지 뒤 물결이 이어짐, 로그 `render: wallpaper 'test pattern' loaded`, D3D 누수 보고 없음 → **단위 3 완료**
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## Phase 2 진행 기록

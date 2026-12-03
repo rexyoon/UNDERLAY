@@ -103,36 +103,8 @@ else()
     target_link_libraries(underlay_monitor PUBLIC underlay_core PRIVATE Shcore)
 endif()
 
-# ── underlay_render: Direct3D 장치·스왑체인·렌더 스레드 (장치 컨텍스트는 렌더 스레드만 만진다) ──
-set(UNDERLAY_RENDER_FILES
-    src/render/Device.h
-    src/render/Device.cpp
-    src/render/SwapTarget.h
-    src/render/SwapTarget.cpp
-    src/render/RenderCommand.h
-    src/render/RenderThread.h
-    src/render/RenderThread.cpp
-    src/render/FullscreenPass.h
-    src/render/FullscreenPass.cpp
-)
-# wallpaper: RenderThread가 배경을 쓰고 배경이 render의 셰이더 컴파일을 쓰므로, 고리를 피하려고 같은 타깃에 넣는다
-# (폴더·네임스페이스는 underlay::wallpaper로 따로)
-set(UNDERLAY_WALLPAPER_FILES
-    src/wallpaper/FrameInput.h
-    src/wallpaper/FrameConstants.h
-)
-underlay_missing_files(wallpaper_missing ${UNDERLAY_WALLPAPER_FILES})
-list(APPEND UNDERLAY_RENDER_FILES ${UNDERLAY_WALLPAPER_FILES})
-underlay_missing_files(render_missing ${UNDERLAY_RENDER_FILES})
-if(render_missing OR NOT TARGET underlay_core)
-    message(STATUS "[타이핑 모드] underlay_render 건너뜀 — 아직 없는 파일: ${render_missing}")
-else()
-    add_library(underlay_render STATIC ${UNDERLAY_RENDER_FILES})
-    # d3d11·dxgi·d3dcompiler: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
-    target_link_libraries(underlay_render PUBLIC underlay_core PRIVATE d3d11 dxgi d3dcompiler)
-endif()
-
 # ── underlay_library: 패키지 읽기·검증 (순수 로직 — Windows 헤더 없음, 테스트도 쓴다) ──
+# render가 이 타깃을 링크하므로 render보다 먼저 정의한다
 set(UNDERLAY_LIBRARY_FILES
     src/library/PropertyValue.h
     src/library/Package.h
@@ -150,6 +122,43 @@ else()
     target_include_directories(underlay_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
     # json은 Package.cpp 안에서만 쓴다 → PRIVATE (헤더를 include하는 쪽은 json을 몰라도 된다)
     target_link_libraries(underlay_library PUBLIC underlay_options PRIVATE nlohmann_json::nlohmann_json)
+endif()
+
+# ── underlay_render: Direct3D 장치·스왑체인·렌더 스레드 (장치 컨텍스트는 렌더 스레드만 만진다) ──
+set(UNDERLAY_RENDER_FILES
+    src/render/Device.h
+    src/render/Device.cpp
+    src/render/SwapTarget.h
+    src/render/SwapTarget.cpp
+    src/render/RenderCommand.h
+    src/render/RenderThread.h
+    src/render/RenderThread.cpp
+    src/render/ShaderCompiler.h
+    src/render/ShaderCompiler.cpp
+    src/render/FullscreenPass.h
+    src/render/FullscreenPass.cpp
+)
+# wallpaper: RenderThread가 배경을 쓰고 배경이 render의 셰이더 컴파일을 쓰므로, 고리를 피하려고 같은 타깃에 넣는다
+# (폴더·네임스페이스는 underlay::wallpaper로 따로)
+set(UNDERLAY_WALLPAPER_FILES
+    src/wallpaper/FrameInput.h
+    src/wallpaper/FrameConstants.h
+    src/wallpaper/IWallpaper.h
+    src/wallpaper/ShaderWallpaper.h
+    src/wallpaper/ShaderWallpaper.cpp
+)
+# FrameConstantsTest는 순수 헤더 두 개만 있으면 된다
+underlay_missing_files(wallpaper_headers_missing src/wallpaper/FrameInput.h src/wallpaper/FrameConstants.h)
+list(APPEND UNDERLAY_RENDER_FILES ${UNDERLAY_WALLPAPER_FILES})
+underlay_missing_files(render_missing ${UNDERLAY_RENDER_FILES})
+if(render_missing OR NOT TARGET underlay_core OR NOT TARGET underlay_monitor OR NOT TARGET underlay_library)
+    message(STATUS "[타이핑 모드] underlay_render 건너뜀 — 아직 없는 파일: ${render_missing}")
+else()
+    add_library(underlay_render STATIC ${UNDERLAY_RENDER_FILES})
+    # library·monitor: RenderCommand.h(공개 헤더)가 Package·Rect를 쓰므로 PUBLIC
+    # d3d11·dxgi·d3dcompiler: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
+    target_link_libraries(underlay_render PUBLIC underlay_core underlay_library underlay_monitor
+                                          PRIVATE d3d11 dxgi d3dcompiler)
 endif()
 
 # ── underlay.exe: Win32 앱 ──
@@ -175,8 +184,10 @@ else()
     target_include_directories(underlay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources)
     target_link_libraries(underlay PRIVATE underlay_desktop underlay_monitor underlay_render)
 
-    # 셰이더(.hlsl)는 실행 중에 컴파일한다 → 빌드할 때마다 underlay.exe 옆 shaders\ 로 바뀐 파일만 복사
-    file(GLOB UNDERLAY_SHADER_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.hlsl)
+    # 셰이더(.hlsl, 프렐류드 .hlsli)는 실행 중에 컴파일한다 → 빌드할 때마다 underlay.exe 옆 shaders\ 로 바뀐 파일만 복사
+    file(GLOB UNDERLAY_SHADER_FILES CONFIGURE_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.hlsl
+        ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.hlsli)
     add_custom_target(underlay_shaders ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:underlay>/shaders
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${UNDERLAY_SHADER_FILES} $<TARGET_FILE_DIR:underlay>/shaders
@@ -239,7 +250,7 @@ if(TARGET underlay_library)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_LIBRARY_TEST_FILES})
 endif()
 # wallpaper 헤더(순수 — 링크할 것 없음)가 다 있으면 빌드되는 테스트
-if(NOT wallpaper_missing AND TARGET underlay_core)
+if(NOT wallpaper_headers_missing AND TARGET underlay_core)
     list(APPEND UNDERLAY_TEST_FILES tests/FrameConstantsTest.cpp)
 endif()
 add_executable(underlay_tests ${UNDERLAY_TEST_FILES})

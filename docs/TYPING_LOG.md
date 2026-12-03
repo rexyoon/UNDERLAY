@@ -57,3 +57,8 @@
 | 2026-12-02 | BE/src/library/PropertyLayout.cpp | 75 | `std::string` + 글자 상수 연결 규칙, `std::get_if`로 variant 빌려 보기, `{}` 0 초기화 (12줄 `SlotNeeded` → 링크 오류감, 41·45줄 문자열 공백 → 테스트가 잡음, "고쳐줘"로 수정) |
 | 2026-12-02 | BE/src/wallpaper/FrameInput.h | 13 | 헤더의 `inline constexpr` 상수, `std::array<float, N> x{}`로 0 채우기, `0.0f` float 리터럴 (코드 차이 없음, 주석 생략) |
 | 2026-12-02 | BE/src/wallpaper/FrameConstants.h | 33 | `alignas(16)`로 GPU 16바이트 정렬 맞추기, `static_assert`·`offsetof`로 352바이트 배치를 컴파일 때 못 박기, 헤더 안 `inline` 함수 (24줄 `kPropertyFloat` → 선언 안 된 이름, 4줄 `<>` → `""`, "고쳐줘"로 수정) |
+| 2026-12-03 | BE/src/render/ShaderCompiler.h | 18 | 결과 구조체 + `bool Ok() const`, 실패할 수 있는 읽기는 `std::optional`, `ComPtr<ID3DBlob>` 돌려주기 (3줄 `<wrl.client.h>` → "고쳐줘"로 수정) |
+| 2026-12-03 | BE/src/wallpaper/IWallpaper.h | 32 | 순수 가상 함수(`= 0`)로 만든 인터페이스, 가상 소멸자, 다른 네임스페이스의 앞쪽 선언 (15줄 이름 빠짐, 클래스 본문에 ShaderWallpaper 내용이 들어감 → "고쳐줘"로 수정) |
+| 2026-12-03 | BE/src/wallpaper/ShaderWallpaper.h | 32 | `final : public` 상속, `override`, `const override` 순서, ComPtr 멤버로 GPU 자원 소유 (private 멤버 빠짐 → "고쳐줘"로 수정) |
+| 2026-12-03 | BE/src/render/ShaderCompiler.cpp | 75 | `ifstream` + `istreambuf_iterator`로 파일 통째로 읽기, `starts_with`로 BOM 떼기, `D3DCompile`로 문자열 컴파일 (줄바꿈만 다름) |
+| 2026-12-03 | BE/src/wallpaper/ShaderWallpaper.cpp | 110 | 실패하면 먼저 return해서 이전 셰이더 유지, `std::move`로 ComPtr 바꿔 끼우기, `Map(WRITE_DISCARD)` + `memcpy`로 상수 버퍼 채우기, 안 쓰는 매개변수 `/*이름*/` (차이 없음) |

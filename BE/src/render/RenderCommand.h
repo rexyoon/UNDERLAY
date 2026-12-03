@@ -1,6 +1,9 @@
 #pragma once
 #include <windows.h>
+#include <filesystem>
 #include <variant>
+#include "library/Package.h"
+#include "monitor/MonitorInfo.h"
 namespace underlay::render {
 	// 프레임 박자 방식 (Phase 2 측정용, 실행 인자 --pacing=timer|vsync|primary)
 	enum class Pacing {
@@ -17,13 +20,18 @@ namespace underlay::render {
 	}
 	struct AddTarget {
 		HWND window = nullptr;
-		UINT width = 0;
-        UINT height = 0;
+		monitor::Rect bounds;  // 모니터의 화면 좌표 (그릴 크기 + 커서 위치 계산)
 		bool primary = false;  // 주 모니터인가 (Pacing::kPrimary가 쓴다)
 	};
 	struct SetPaused {
             bool paused = false;
 	};
+	// 모든 모니터의 배경을 이 패키지로 바꾼다 (컴파일이 실패하면 이전 배경 유지)
+	struct LoadWallpaper {
+		std::filesystem::path folder;  // 패키지 폴더 (entry는 이 폴더 기준)
+		library::Package package;
+	};
+	struct ReloadWallpaper {};  // 지금 패키지를 다시 컴파일 (핫 리로드)
         struct Stop {};
-		using RenderCommand = std::variant<AddTarget, SetPaused, Stop>;
+		using RenderCommand = std::variant<AddTarget, SetPaused, LoadWallpaper, ReloadWallpaper, Stop>;
     }

@@ -82,8 +82,7 @@ void App::StartRenderer() {
     std::vector<render::AddTarget> targets;
     for (const AttachedMonitor& attached : attached_) {
         const monitor::MonitorInfo& info = attached.window->Monitor();
-        targets.push_back({attached.window->Handle(), static_cast<UINT>(info.bounds.Width()),
-                           static_cast<UINT>(info.bounds.Height()), info.primary});
+        targets.push_back({attached.window->Handle(), info.bounds, info.primary});
     }
     renderer_ = std::make_unique<render::RenderThread>(std::move(targets), pacing_);
     if (paused_) {
