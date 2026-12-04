@@ -12,6 +12,7 @@ IDR_TRAY_MENU MENU
 BEGIN
     POPUP "tray"
     BEGIN
+        MENUITEM "다음 배경", ID_TRAY_NEXT
         MENUITEM "일시정지", ID_TRAY_PAUSE
         MENUITEM SEPARATOR
         MENUITEM "종료", ID_TRAY_EXIT

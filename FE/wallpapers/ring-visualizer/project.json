@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "type": "shader",
+  "title": "Ring Visualizer",
+  "entry": "main.hlsl",
+  "preview": "preview.jpg",
+  "audioReactive": true,
+  "properties": {
+    "ringColor": { "type": "color", "default": "#2fd9c6" },
+    "sensitivity": { "type": "slider", "min": 0.2, "max": 3.0, "default": 1.0 }
+  }
+}

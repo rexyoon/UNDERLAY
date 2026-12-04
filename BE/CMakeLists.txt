@@ -63,6 +63,10 @@ else()
         PUBLIC underlay_options spdlog::spdlog
         PRIVATE Shell32 Ole32
     )
+    # Debug 빌드는 배경 패키지를 FE/wallpapers 원본에서 바로 읽는다 (core::WallpaperDir, ADR 006)
+    get_filename_component(UNDERLAY_FE_WALLPAPERS "${CMAKE_CURRENT_SOURCE_DIR}/../FE/wallpapers" ABSOLUTE)
+    target_compile_definitions(underlay_core PRIVATE
+        $<$<CONFIG:Debug>:UNDERLAY_DEV_WALLPAPER_DIR="${UNDERLAY_FE_WALLPAPERS}">)
 endif()
 
 # ── underlay_desktop: 바탕화면 구조 감지·붙이기 (감지 로직은 테스트도 쓴다) ──
@@ -113,15 +117,19 @@ set(UNDERLAY_LIBRARY_FILES
     src/library/PropertyParse.cpp
     src/library/PropertyLayout.h
     src/library/PropertyLayout.cpp
+    src/library/PackageLoader.h
+    src/library/PackageLoader.cpp
 )
 underlay_missing_files(library_missing ${UNDERLAY_LIBRARY_FILES})
-if(library_missing)
+if(library_missing OR NOT TARGET underlay_core)
     message(STATUS "[타이핑 모드] underlay_library 건너뜀 — 아직 없는 파일: ${library_missing}")
 else()
     add_library(underlay_library STATIC ${UNDERLAY_LIBRARY_FILES})
     target_include_directories(underlay_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
     # json은 Package.cpp 안에서만 쓴다 → PRIVATE (헤더를 include하는 쪽은 json을 몰라도 된다)
-    target_link_libraries(underlay_library PUBLIC underlay_options PRIVATE nlohmann_json::nlohmann_json)
+    # core: PackageLoader가 폴더 이름을 UTF-8로 바꿀 때 StringConvert를 쓴다 (Windows 헤더는 include하지 않는다)
+    target_link_libraries(underlay_library PUBLIC underlay_options
+                                           PRIVATE nlohmann_json::nlohmann_json underlay_core)
 endif()
 
 # ── underlay_render: Direct3D 장치·스왑체인·렌더 스레드 (장치 컨텍스트는 렌더 스레드만 만진다) ──
@@ -236,6 +244,7 @@ set(UNDERLAY_MONITOR_TEST_FILES
 set(UNDERLAY_LIBRARY_TEST_FILES
     tests/PackageTest.cpp
     tests/PropertyLayoutTest.cpp
+    tests/PackageLoaderTest.cpp
 )
 if(TARGET underlay_core)
     list(APPEND UNDERLAY_TEST_FILES ${UNDERLAY_CORE_TEST_FILES})

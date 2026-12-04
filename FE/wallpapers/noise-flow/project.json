@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "type": "shader",
+  "title": "Noise Flow",
+  "entry": "main.hlsl",
+  "preview": "preview.jpg",
+  "audioReactive": false,
+  "properties": {
+    "scale": { "type": "slider", "min": 1.0, "max": 8.0, "default": 3.0 },
+    "colorA": { "type": "color", "default": "#0b1d3a" },
+    "colorB": { "type": "color", "default": "#e07a5f" }
+  }
+}

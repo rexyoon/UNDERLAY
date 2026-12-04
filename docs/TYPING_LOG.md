@@ -62,3 +62,5 @@
 | 2026-12-03 | BE/src/wallpaper/ShaderWallpaper.h | 32 | `final : public` 상속, `override`, `const override` 순서, ComPtr 멤버로 GPU 자원 소유 (private 멤버 빠짐 → "고쳐줘"로 수정) |
 | 2026-12-03 | BE/src/render/ShaderCompiler.cpp | 75 | `ifstream` + `istreambuf_iterator`로 파일 통째로 읽기, `starts_with`로 BOM 떼기, `D3DCompile`로 문자열 컴파일 (줄바꿈만 다름) |
 | 2026-12-03 | BE/src/wallpaper/ShaderWallpaper.cpp | 110 | 실패하면 먼저 return해서 이전 셰이더 유지, `std::move`로 ComPtr 바꿔 끼우기, `Map(WRITE_DISCARD)` + `memcpy`로 상수 버퍼 채우기, 안 쓰는 매개변수 `/*이름*/` (차이 없음) |
+| 2026-12-04 | BE/src/library/PackageLoader.h | 16 | 값으로 들고 있는 멤버(`Package package`)는 앞쪽 선언으로 안 되고 헤더 전체가 필요, 결과를 구조체 둘로 묶어 돌려주기 (11줄 `LoadRepost` → 미리 받은 허락으로 수정) |
+| 2026-12-04 | BE/src/library/PackageLoader.cpp | 74 | `std::error_code`로 예외 없이 파일 시스템 다루기, `directory_iterator::increment(ec)`, `std::ranges::sort`, 람다 참조 캡처 `[&folder]`, `std::move(*optional)`로 값 꺼내기 (차이 없음) |

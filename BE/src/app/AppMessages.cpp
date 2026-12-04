@@ -54,6 +54,8 @@ LRESULT App::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam
                 paused_ = !paused_;
                 spdlog::info("{} chosen from tray menu", paused_ ? "pause" : "resume");
                 renderer_->Push(render::SetPaused{paused_});  // 렌더 스레드에는 명령으로만 알린다
+            } else if (LOWORD(wParam) == ID_TRAY_NEXT) {
+                ShowNextWallpaper();
             }
             return 0;
         case WM_DISPLAYCHANGE:

@@ -6,6 +6,8 @@
 #include <utility>
 
 #include "app/SingleInstance.h"
+#include "core/Paths.h"
+#include "core/StringConvert.h"
 #include "monitor/VirtualScreen.h"
 #include "resource.h"
 
@@ -35,6 +37,7 @@ App::App(HINSTANCE instance, render::Pacing pacing)
     tray_ = std::make_unique<TrayIcon>(control_.get(), kTrayMessage, icon_.get());
     tray_->Add();
 
+    LoadWallpapers();
     if (!Reattach()) {
         throw std::runtime_error("desktop attach failed (window tree is in the log)");
     }
@@ -84,7 +87,7 @@ void App::StartRenderer() {
         const monitor::MonitorInfo& info = attached.window->Monitor();
         targets.push_back({attached.window->Handle(), info.bounds, info.primary});
     }
-    renderer_ = std::make_unique<render::RenderThread>(std::move(targets), pacing_);
+    renderer_ = std::make_unique<render::RenderThread>(std::move(targets), CurrentWallpaper(), pacing_);
     if (paused_) {
         renderer_->Push(render::SetPaused{true});  // 다시 붙인 뒤에도 일시정지 상태를 이어 간다
     }
@@ -101,6 +104,36 @@ bool App::ReattachIfMonitorsChanged() {
                  changes.removed.size(), changes.changed.size());
     Reattach();
     return true;
+}
+
+void App::LoadWallpapers() {
+    const std::filesystem::path root = core::WallpaperDir();
+    library::LoadReport report = library::LoadPackages(root);
+    for (const std::string& reason : report.skipped) {
+        spdlog::warn("wallpaper skipped: {}", reason);
+    }
+    packages_ = std::move(report.packages);
+    current_ = 0;
+    spdlog::info("wallpapers: {} packages in {}", packages_.size(),
+                 core::HideUserProfile(core::WideToUtf8(root.wstring())));
+}
+
+std::optional<render::LoadWallpaper> App::CurrentWallpaper() const {
+    if (packages_.empty()) {
+        return std::nullopt;
+    }
+    const library::LoadedPackage& loaded = packages_[current_];
+    return render::LoadWallpaper{loaded.folder, loaded.package};
+}
+
+void App::ShowNextWallpaper() {
+    if (packages_.empty() || !renderer_) {
+        spdlog::info("next wallpaper: no packages to switch to");
+        return;
+    }
+    current_ = (current_ + 1) % packages_.size();  // 마지막 다음은 처음으로
+    spdlog::info("next wallpaper: '{}' ({}/{})", packages_[current_].package.title, current_ + 1, packages_.size());
+    renderer_->Push(*CurrentWallpaper());  // 렌더 스레드에는 명령으로만 알린다
 }
 
 bool App::AllHealthy() const {

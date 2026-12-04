@@ -49,20 +49,20 @@ LoadWallpaper TestPattern() {
     return load;
 }
 	}  // namespace
-RenderThread::RenderThread(std::vector<AddTarget> targets, Pacing pacing)
-    : thread_(&RenderThread::Run, this, std::move(targets), pacing) {}
+RenderThread::RenderThread(std::vector<AddTarget> targets, std::optional<LoadWallpaper> wallpaper, Pacing pacing)
+    : thread_(&RenderThread::Run, this, std::move(targets), std::move(wallpaper), pacing) {}
 RenderThread::~RenderThread() {
     queue_.Push(Stop{});
     thread_.join();
 }
 void RenderThread::Push(RenderCommand command) { queue_.Push(std::move(command)); }
-void RenderThread::Run(std::vector<AddTarget> initial, Pacing pacing) {
+void RenderThread::Run(std::vector<AddTarget> initial, std::optional<LoadWallpaper> wallpaper, Pacing pacing) {
     try {
         Device device;
         const std::filesystem::path shaders = core::ShaderDir();
         const FullscreenPass pass(device.Get(), shaders / L"fullscreen_vs.hlsl");
         const wallpaper::RenderContext context{device.Get(), device.Context(), &pass, shaders};
-        LoadWallpaper current = TestPattern();
+        LoadWallpaper current = wallpaper ? std::move(*wallpaper) : TestPattern();
         std::vector<Screen> screens;
         size_t primary = 0;  // 주 모니터의 screens 번호
         // 모니터마다 같은 패키지를 불러오니 결과(오류 문구)도 같다 → 첫 모니터 것만 로그로

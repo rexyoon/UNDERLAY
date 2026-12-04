@@ -128,7 +128,15 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
   - 사본 확인: 앱 전체 컴파일·rc·링크 경고 0. D3DCompile 프로브: 정상 컴파일, 세미콜론 빠짐 → `main.hlsl(11,5-9): error X3000`(#line으로 패키지 파일 기준 줄 번호). 발견: UTF-8 BOM이 붙은 파일은 "Illegal character"로 실패 → ReadTextFile에서 BOM 제거, 프로브로 확인
   - 작성 완료 (2026-12-03): 두 .cpp는 코드 차이 없음(줄바꿈만). ShaderCompiler.h 3줄 `<wrl.client.h>`, IWallpaper.h 15줄 멤버 이름 `device` 빠짐, IWallpaper 안에 ShaderWallpaper의 override·private 멤버가 들어가고 순수 가상 함수가 빠짐(ShaderWallpaper.h에는 private 부분이 없음) → "고쳐줘"로 Claude가 수정
   - "diff 승인" → Claude가 diff 5파일(확인한 사본과 동일), shaders/prelude.hlsli·test_pattern_ps.hlsl, CMake 적용(underlay_library를 render 앞으로, render가 library·monitor를 PUBLIC 링크 — RenderCommand.h가 Package·Rect를 노출해서 계획의 PRIVATE에서 바꿈, 셰이더 복사에 *.hlsli, FrameConstantsTest 조건을 순수 헤더 두 개로). Visual Studio가 끼워 넣은 줄은 이번엔 없음
-  - 빌드 경고 0, **ctest 50/50**. F5 수동 확인 통과 (2026-12-03): 같은 테스트 패턴 + 커서 모니터에만 흰 고리, 일시정지 뒤 물결이 이어짐, 로그 `render: wallpaper 'test pattern' loaded`, D3D 누수 보고 없음 → **단위 3 완료**
+  - 빌드 경고 0, **ctest 50/50**. F5 수동 확인 통과 (2026-12-03): 같은 테스트 패턴 + 커서 모니터에만 흰 고리, 일시정지 뒤 물결이 이어짐, 로그 `render: wallpaper 'test pattern' loaded`, D3D 누수 보고 없음 → **단위 3 완료**, 커밋 948ffa6
+- Phase 3 단위 4 제시함 (2026-12-03): [15/20] library/PackageLoader.h(25), [16/20] library/PackageLoader.cpp(74) + diff 7파일(Paths.h/.cpp: `WallpaperDir()`, RenderThread.h/.cpp: 시작 배경을 `optional<LoadWallpaper>`로 받음, App.h/.cpp/AppMessages.cpp: 패키지 목록·"다음 배경")
+  - 계획에서 바뀐 점: 시작 배경을 RenderThread 생성자로 넘김(명령으로 보내면 첫 프레임에 테스트 패턴이 잠깐 보이고 셰이더를 두 번 컴파일해서). library가 폴더 이름 변환에 core(StringConvert)를 링크. 건너뛴 패키지의 로그는 library가 아니라 App이 남김(library는 spdlog를 모름)
+  - Claude: FE/wallpapers 샘플 3개(aurora·noise-flow·ring-visualizer: project.json, main.hlsl, preview.jpg), docs/adr/006-shader-package-convention.md, 승인 뒤 적용할 resource.h·app.rc("다음 배경" 40003)·CMake(Debug에 `UNDERLAY_DEV_WALLPAPER_DIR`, PackageLoader를 library에, library→core 링크, PackageLoaderTest 등록)
+  - 사본 확인: 앱 전체 컴파일·rc·링크 경고 0. tests/PackageLoaderTest.cpp(4) 사본 통과. preview.jpg는 scratchpad 도구가 진짜 PackageLoader + ShaderWallpaper로 화면 밖에 그려 WIC로 저장 → 세 샘플 모두 컴파일·그림 확인
+  - "diff 승인" (2026-12-04) → Claude가 diff 7파일(확인한 사본과 동일), resource.h·app.rc, CMake, tests/PackageLoaderTest.cpp 적용. 두 파일이 없어 library·render·앱이 건너뛰어짐(타이핑 모드) → 빌드 경고 0, ctest 35/35(library 테스트 15개 잠시 빠짐). 두 파일 타이핑 대기
+  - 작성 완료 (2026-12-04): PackageLoader.cpp 코드 차이 없음. PackageLoader.h 11줄 `LoadRepost` → 미리 받은 허락("고칠 필요 있으면 해줘")으로 Claude가 `LoadReport`로 수정
+  - 빌드 경고 0, **ctest 54/54** (PackageLoader 4개 포함). F5 수동 확인 통과 (2026-12-04, 사용자 눈 확인): 두 모니터에 aurora, 트레이 "다음 배경"으로 noise-flow → ring-visualizer → aurora 순환 → **단위 4 완료**
+    - 참고: Claude 도구에서 보이는 underlay.log는 12-02 10:41에서 멈춰 있어 오늘 실행 로그 줄은 대조하지 못함(로그 위치 확인은 백로그)
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## Phase 2 진행 기록
@@ -181,6 +189,9 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
 - (없음)
 
 ## 백로그
+- 모니터마다 같은 셰이더를 따로 컴파일함 (2대면 두 번). 컴파일 결과(바이트코드)를 한 번 만들어 나눠 쓰기
+- ShaderCompiler의 ReadTextFile BOM 제거를 테스트로 고정하기
+- 앱 로그 위치 확인: 2026-12-04 F5 실행 뒤에도 Claude 도구에서 보이는 underlay.log가 12-02 10:41에서 멈춰 있음
 - Main.cpp: 로그 문구 `(code{})` 띄어쓰기 (동작 영향 없음. `GetMessage` → `GetMessageW`는 단위 5에서 루프가 App::Run으로 옮겨 가며 해결)
 - 탐색기 재시작 때 5초 점검과 TaskbarCreated가 둘 다 Reattach해서 두 번 붙이고 배경도 두 번 다시 적용함 (동작 문제 없음. 이미 건강하면 TaskbarCreated에서는 트레이만 다시 추가하도록)
 - MainWindow::WndProc도 App처럼 콜백 경계에서 예외를 잡아 로그하기, 쓰이지 않게 된 MainWindow::Show 정리

@@ -1,6 +1,7 @@
 #include "core/Paths.h"
 #include <windows.h>
 #include <string_view>
+#include <system_error>
 #include "core/StringConvert.h"
 #include "core/ThrowIfFailed.h"
 
@@ -21,6 +22,17 @@ std::filesystem::path ExecutableDir() {
     }
 }
 std::filesystem::path ShaderDir() { return ExecutableDir() / L"shaders"; }
+std::filesystem::path WallpaperDir() {
+#ifdef UNDERLAY_DEV_WALLPAPER_DIR
+    // Debug 빌드: CMake가 넣어 준 원본 경로. 원본을 고치면 복사 없이 바로 보인다
+    const std::filesystem::path source = Utf8ToWide(UNDERLAY_DEV_WALLPAPER_DIR);
+    std::error_code ec;
+    if (std::filesystem::is_directory(source, ec)) {
+        return source;
+    }
+#endif
+    return ExecutableDir() / L"wallpapers";
+}
 std::string HideUserProfile(std::string text) {
     wchar_t profile[MAX_PATH]{};
     const DWORD length = GetEnvironmentVariableW(L"USERPROFILE", profile, MAX_PATH);

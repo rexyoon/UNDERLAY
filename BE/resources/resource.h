@@ -8,3 +8,4 @@
 #define IDR_TRAY_MENU 201
 #define ID_TRAY_PAUSE 40001
 #define ID_TRAY_EXIT 40002
+#define ID_TRAY_NEXT 40003
