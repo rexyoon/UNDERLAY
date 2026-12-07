@@ -58,6 +58,10 @@ LRESULT App::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam
                 ShowNextWallpaper();
             }
             return 0;
+        case kFileChangedMessage:
+            // 저장 한 번에 알림이 여러 번 온다(쓰기·크기·이름 바꾸기) → 마지막 알림 200ms 뒤에 한 번만 다시 컴파일
+            SetTimer(hwnd, kReloadTimer, kReloadDebounceMs, nullptr);
+            return 0;
         case WM_DISPLAYCHANGE:
         case WM_DPICHANGED:
         case WM_SETTINGCHANGE:
@@ -77,6 +81,12 @@ LRESULT App::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam
                 KillTimer(hwnd, kDisplayTimer);  // 반복하지 않고 한 번만
                 if (!ReattachIfMonitorsChanged()) {
                     spdlog::debug("display settled: monitors unchanged");
+                }
+            } else if (wParam == kReloadTimer) {
+                KillTimer(hwnd, kReloadTimer);  // 한 번만
+                if (renderer_) {
+                    spdlog::info("hot reload: files changed, recompiling");
+                    renderer_->Push(render::ReloadWallpaper{});
                 }
             }
             return 0;

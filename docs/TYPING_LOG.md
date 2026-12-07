@@ -64,3 +64,5 @@
 | 2026-12-03 | BE/src/wallpaper/ShaderWallpaper.cpp | 110 | 실패하면 먼저 return해서 이전 셰이더 유지, `std::move`로 ComPtr 바꿔 끼우기, `Map(WRITE_DISCARD)` + `memcpy`로 상수 버퍼 채우기, 안 쓰는 매개변수 `/*이름*/` (차이 없음) |
 | 2026-12-04 | BE/src/library/PackageLoader.h | 16 | 값으로 들고 있는 멤버(`Package package`)는 앞쪽 선언으로 안 되고 헤더 전체가 필요, 결과를 구조체 둘로 묶어 돌려주기 (11줄 `LoadRepost` → 미리 받은 허락으로 수정) |
 | 2026-12-04 | BE/src/library/PackageLoader.cpp | 74 | `std::error_code`로 예외 없이 파일 시스템 다루기, `directory_iterator::increment(ec)`, `std::ranges::sort`, 람다 참조 캡처 `[&folder]`, `std::move(*optional)`로 값 꺼내기 (차이 없음) |
+| 2026-12-07 | BE/src/core/FileWatcher.h | 21 | 스레드·핸들의 주인이라 복사 금지(`= delete`), 스레드가 쓰는 멤버보다 `std::thread`를 뒤에 선언 (주석 생략, 코드 차이 없음) |
+| 2026-12-07 | BE/src/core/FileWatcher.cpp | 67 | `OVERLAPPED` 비동기 I/O, `WaitForMultipleObjects`로 멈춤·변경 둘 중 먼저 오는 것 기다리기, `CancelIoEx` 뒤 버퍼를 놓을 때까지 기다리기, 다른 스레드에서 `PostMessageW`, `INVALID_HANDLE_VALUE`와 `nullptr` 실패 값 구분 (줄바꿈만 다름) |

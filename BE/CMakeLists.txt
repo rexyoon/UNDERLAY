@@ -52,6 +52,8 @@ set(UNDERLAY_CORE_FILES
     src/core/CommandQueue.h
     src/core/Paths.h
     src/core/Paths.cpp
+    src/core/FileWatcher.h
+    src/core/FileWatcher.cpp
 )
 underlay_missing_files(core_missing ${UNDERLAY_CORE_FILES})
 if(core_missing)
@@ -230,6 +232,7 @@ set(UNDERLAY_TEST_FILES
 set(UNDERLAY_CORE_TEST_FILES
     tests/StringConvertTest.cpp
     tests/CommandQueueTest.cpp
+    tests/FileWatcherTest.cpp
 )
 # underlay_desktop이 있어야 빌드되는 테스트
 set(UNDERLAY_DESKTOP_TEST_FILES

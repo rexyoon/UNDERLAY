@@ -137,6 +137,13 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
   - 작성 완료 (2026-12-04): PackageLoader.cpp 코드 차이 없음. PackageLoader.h 11줄 `LoadRepost` → 미리 받은 허락("고칠 필요 있으면 해줘")으로 Claude가 `LoadReport`로 수정
   - 빌드 경고 0, **ctest 54/54** (PackageLoader 4개 포함). F5 수동 확인 통과 (2026-12-04, 사용자 눈 확인): 두 모니터에 aurora, 트레이 "다음 배경"으로 noise-flow → ring-visualizer → aurora 순환 → **단위 4 완료**
     - 참고: Claude 도구에서 보이는 underlay.log는 12-02 10:41에서 멈춰 있어 오늘 실행 로그 줄은 대조하지 못함(로그 위치 확인은 백로그)
+  - 커밋 b705494 (2026-12-04)
+- Phase 3 단위 5 제시함 (2026-12-04): [17/20] core/FileWatcher.h(31), [18/20] core/FileWatcher.cpp(68) + diff 3파일(App.h/.cpp: 지금 패키지 폴더 감시, "다음 배경" 때 감시 폴더 바꾸기, AppMessages.cpp: 알림 → 200ms 타이머 → ReloadWallpaper 명령)
+  - 감시는 지금 보여 주는 패키지 폴더 하나(하위 폴더 포함). 다시 컴파일만 함 — project.json을 고친 것은 재시작해야 반영(백로그 후보)
+  - 사본 확인: 앱 전체 컴파일·링크 경고 0. tests/FileWatcherTest.cpp(4: 파일 쓰기 → 메시지, 조용하면 0개, 소멸자 500ms 안에 끝남, 없는 폴더는 예외) 사본 통과
+  - 작성 완료 (2026-12-07): 두 파일 코드 차이 없음(줄바꿈·주석만). Claude가 CMake(core에 FileWatcher, FileWatcherTest 등록)와 tests/FileWatcherTest.cpp 적용 → 빌드 경고 0
+  - 발견: 파일 쓰기 테스트가 10번에 1~2번 실패 — 감시 스레드가 ReadDirectoryChangesW를 걸기 전의 변경은 놓친다(생성 직후 몇 ms). 앱에서는 문제없어 테스트에 100ms 기다림을 넣음 → 30번 반복 실패 0, **ctest 58/58**
+  - "diff 승인" (2026-12-07) → Claude가 App.h/.cpp/AppMessages.cpp 적용(확인한 사본과 동일). 첫 빌드에서 `underlay_core.lib` LNK1235(기호 테이블 손상 — 빌드 두 개가 겹친 것으로 보임) → lib 지우고 다시 빌드 → 경고 0, **ctest 58/58**. F5 수동 확인 통과 (2026-12-07, 사용자 확인): main.hlsl 저장 → 바로 반영, 오타 → 이전 화면 유지, 고치면 다시 반영, "다음 배경" 뒤 감시 폴더 바뀜. 시험으로 고친 셰이더는 원래대로 → **단위 5 완료**
 - docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
 
 ## Phase 2 진행 기록
@@ -189,6 +196,8 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
 - (없음)
 
 ## 백로그
+- 핫 리로드가 project.json 변경(제목·조절값)은 반영하지 않음 — 지금은 재시작해야 함. 패키지를 다시 읽어 LoadWallpaper로 보내기
+- FileWatcher: 생성 직후 감시를 걸기 전 몇 ms의 변경은 놓침. 첫 ReadDirectoryChangesW를 생성자에서 걸면 없앨 수 있음
 - 모니터마다 같은 셰이더를 따로 컴파일함 (2대면 두 번). 컴파일 결과(바이트코드)를 한 번 만들어 나눠 쓰기
 - ShaderCompiler의 ReadTextFile BOM 제거를 테스트로 고정하기
 - 앱 로그 위치 확인: 2026-12-04 F5 실행 뒤에도 Claude 도구에서 보이는 underlay.log가 12-02 10:41에서 멈춰 있음

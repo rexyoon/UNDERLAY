@@ -2,6 +2,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <exception>
 #include <stdexcept>
 #include <utility>
 
@@ -38,6 +39,7 @@ App::App(HINSTANCE instance, render::Pacing pacing)
     tray_->Add();
 
     LoadWallpapers();
+    WatchCurrentWallpaper();
     if (!Reattach()) {
         throw std::runtime_error("desktop attach failed (window tree is in the log)");
     }
@@ -47,6 +49,8 @@ App::App(HINSTANCE instance, render::Pacing pacing)
 App::~App() {
     KillTimer(control_.get(), kHealthTimer);
     KillTimer(control_.get(), kDisplayTimer);
+    KillTimer(control_.get(), kReloadTimer);
+    watcher_.reset();  // 감시 스레드를 멈춘다 (제어 창보다 먼저)
     tray_.reset();
     renderer_.reset();  // 렌더 스레드를 먼저 멈춘다: 스왑체인이 창을 빌려 쓰고 있다
     attached_.clear();  // 모니터마다 바탕화면 복구 → 창 닫기
@@ -134,6 +138,21 @@ void App::ShowNextWallpaper() {
     current_ = (current_ + 1) % packages_.size();  // 마지막 다음은 처음으로
     spdlog::info("next wallpaper: '{}' ({}/{})", packages_[current_].package.title, current_ + 1, packages_.size());
     renderer_->Push(*CurrentWallpaper());  // 렌더 스레드에는 명령으로만 알린다
+    WatchCurrentWallpaper();
+}
+
+void App::WatchCurrentWallpaper() {
+    watcher_.reset();  // 옛 폴더 감시부터 멈춘다 (스레드 join)
+    if (packages_.empty()) {
+        return;
+    }
+    const std::filesystem::path& folder = packages_[current_].folder;
+    try {
+        watcher_ = std::make_unique<core::FileWatcher>(folder, control_.get(), kFileChangedMessage);
+        spdlog::info("hot reload: watching {}", core::HideUserProfile(core::WideToUtf8(folder.wstring())));
+    } catch (const std::exception& e) {
+        spdlog::warn("hot reload off: {}", e.what());  // 감시가 안 돼도 배경은 그대로 돈다
+    }
 }
 
 bool App::AllHealthy() const {
