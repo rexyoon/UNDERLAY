@@ -40,6 +40,7 @@ target_compile_definitions(underlay_options INTERFACE
 find_package(spdlog CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
 # ── underlay_core: 앱과 테스트가 함께 쓰는 정적 라이브러리 ──
 set(UNDERLAY_CORE_FILES
@@ -147,6 +148,8 @@ set(UNDERLAY_RENDER_FILES
     src/render/ShaderCompiler.cpp
     src/render/FullscreenPass.h
     src/render/FullscreenPass.cpp
+    src/render/DebugOverlay.h
+    src/render/DebugOverlay.cpp
 )
 # wallpaper: RenderThread가 배경을 쓰고 배경이 render의 셰이더 컴파일을 쓰므로, 고리를 피하려고 같은 타깃에 넣는다
 # (폴더·네임스페이스는 underlay::wallpaper로 따로)
@@ -167,8 +170,9 @@ else()
     add_library(underlay_render STATIC ${UNDERLAY_RENDER_FILES})
     # library·monitor: RenderCommand.h(공개 헤더)가 Package·Rect를 쓰므로 PUBLIC
     # d3d11·dxgi·d3dcompiler: Windows SDK 기본 라이브러리 (vcpkg 의존성 아님)
+    # imgui: DebugOverlay.cpp 안에서만 쓴다 → PRIVATE (DebugOverlay.h는 ImGui를 include하지 않는다)
     target_link_libraries(underlay_render PUBLIC underlay_core underlay_library underlay_monitor
-                                          PRIVATE d3d11 dxgi d3dcompiler)
+                                          PRIVATE d3d11 dxgi d3dcompiler imgui::imgui)
 endif()
 
 # ── underlay.exe: Win32 앱 ──

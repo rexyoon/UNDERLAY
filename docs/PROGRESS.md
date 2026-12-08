@@ -1,9 +1,9 @@
 # PROGRESS
 
 ## 현재 Phase
-Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완료** (보조 모니터 뽑기/꽂기 확인 하나만 못 함 — 사용자 결정으로 넘어감)
-- 다음: Phase 3 (docs/prompts/phase-3.md) — 실행 계획부터
-- 이전: Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-30 완료
+Phase 3 (셰이더 배경) — 2026-12-02 승인, 2026-12-08 **완료**
+- 다음: Phase 4 (docs/prompts/phase-4.md, 영상·이미지 배경 → M2) — 실행 계획부터
+- 이전: Phase 2 (Direct3D와 멀티 모니터) — 2026-12-02 완료 (보조 모니터 뽑기/꽂기 확인 하나만 못 함) · Phase 1 (바탕화면에 붙이기 → M1) — 2026-11-30 완료
 - Phase 1 결정 (2026-11-26, 계획 승인 때):
   1. StringConvert: 잘못된 입력은 예외 없이 U+FFFD로 바꾼다
   2. LayoutDetectorTest 경우: CLASSIC→Classic, RAISED→Raised, Progman 없음→Unknown, 아이콘 호스트 뒤 WorkerW 없음→Unknown
@@ -57,6 +57,16 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
     - [x] 테스트 통과 ctest 28/28, 빌드 경고 0 · 프레임 박자 ADR 005 확정(timer 기본)
   - 알게 된 것: 배율만 바꾸면 숨은 창에 알림이 오지 않는다 / 스레드 하나가 두 모니터에 Present하면 가장 느린 모니터 속도로 끌려간다 / Git Bash로 `\\localhost` 로그를 읽으면 옛 내용이 보일 수 있다(PowerShell로 읽기)
   - 커밋: a7e8e72(단위 1~3), c9dec58(4), d0596dd(5), 2cb8b65(6), a0de0c7(7), b7a13ca(8), 14ad182(완료 보고) — origin main push, CI 초록불 (GitHub Actions run 46790054274 success)
+
+- 2026-12-08 **Phase 3 완료 보고**
+  - 직접 친 C++ 20파일 (library 9: PropertyValue·Package·PackageJson·PropertyParse·PropertyLayout·PackageLoader, wallpaper 5: FrameInput·FrameConstants·IWallpaper·ShaderWallpaper, render 4: ShaderCompiler·DebugOverlay, core 2: FileWatcher) — 모두 TYPING_LOG에 기록. 기존 파일(VirtualScreen·FullscreenPass·RenderCommand·RenderThread·Paths·App·AppMessages)은 승인한 diff로 Claude가 수정
+  - Claude가 만든 것: tests/PackageTest(11)·PropertyLayoutTest(4)·FrameConstantsTest(3)·PackageLoaderTest(4)·FileWatcherTest(4), VirtualScreenTest에 커서 4개, shaders/prelude.hlsli·test_pattern_ps.hlsl 개정, FE/wallpapers 샘플 3개(aurora·noise-flow·ring-visualizer), app.rc "다음 배경", vcpkg.json(nlohmann-json, imgui[dx11-binding]), CMake(underlay_library, render에 wallpaper·imgui), ADR 006
+  - 완료 조건:
+    - [x] 샘플 3개가 두 모니터에서 돌고, 트레이 "다음 배경"으로 순환 (단위 4, 2026-12-04 사용자 눈 확인)
+    - [x] 셰이더 오타 저장 → 이전 화면 유지 + 오른쪽 위 오류 상자, 고치고 저장 → 바로 반영 (단위 5·6, 2026-12-07·08 사용자 확인)
+    - [x] 테스트 통과 ctest 58/58, 빌드 경고 0
+  - 알게 된 것: UTF-8 BOM이 붙은 HLSL은 D3DCompile이 "Illegal character"로 실패 / ReadDirectoryChangesW는 처음 걸기 전의 변경을 놓친다 / ImGui의 `AlwaysAutoResize`는 TextWrapped와 같이 쓰면 줄바꿈이 안 된다(높이 0으로 대신)
+  - 커밋: 4e52d3d(1), cc30b5e(2), 948ffa6(3), b705494(4), 0ced8cb(5), 단위 6·완료 보고는 이번 커밋
 
 ## Phase 1 진행 기록
 - Phase 1 단위 1 (core 도구):
@@ -113,6 +123,10 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
 - 단위 5 커밋 89c472f (2026-11-30)
 
 ## 다음 할 일
+- Phase 4 실행 계획 내기 (docs/prompts/phase-4.md — Media Engine 영상 배경, WIC 이미지 배경, 채우기 방식)
+- docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
+
+## Phase 3 진행 기록
 - Phase 3 실행 계획 제시함 (2026-12-02): 직접 칠 18파일, 단위 6개, 결정 5개(오버레이 방식·조절값 배정·배경 폴더 위치·의존성 nlohmann-json/imgui·테스트 기대값) — **승인, 추천안 모두** (2026-12-02): 1) 오류 오버레이는 Dear ImGui(DX11 백엔드만) 2) 조절값은 순서대로 빈틈없이 + 이름 매크로 자동 생성 3) Debug는 CMake가 FE/wallpapers 원본 경로를 넣고, 없으면 exe 옆 wallpapers\ 4) nlohmann-json(ordered_json)·imgui[dx11-binding] 추가 5) 테스트 기대값은 계획 그대로
 - Phase 3 단위 1 제시함 (2026-12-02): library 7파일 — PropertyValue.h, Package.h, PackageJson.h, PropertyLayout.h, Package.cpp, PropertyParse.cpp, PropertyLayout.cpp. 계획에서 바뀐 점: Package.cpp가 170줄이 넘어 조절값 읽기·색 읽기를 PropertyParse.cpp로, json 타입을 library 안에서만 쓰는 PackageJson.h로 나눔 → 전체 18 → 20파일. 조절값 이름은 셰이더 매크로가 되므로 식별자 검사 추가
   - Claude: vcpkg.json에 nlohmann-json(3.12.0), CMake `underlay_library`(json은 PRIVATE), tests/PackageTest.cpp(11)·PropertyLayoutTest.cpp(4) → 초안 사본 컴파일 경고 0, 15/15 통과. 타이핑 대기
@@ -143,8 +157,13 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
   - 사본 확인: 앱 전체 컴파일·링크 경고 0. tests/FileWatcherTest.cpp(4: 파일 쓰기 → 메시지, 조용하면 0개, 소멸자 500ms 안에 끝남, 없는 폴더는 예외) 사본 통과
   - 작성 완료 (2026-12-07): 두 파일 코드 차이 없음(줄바꿈·주석만). Claude가 CMake(core에 FileWatcher, FileWatcherTest 등록)와 tests/FileWatcherTest.cpp 적용 → 빌드 경고 0
   - 발견: 파일 쓰기 테스트가 10번에 1~2번 실패 — 감시 스레드가 ReadDirectoryChangesW를 걸기 전의 변경은 놓친다(생성 직후 몇 ms). 앱에서는 문제없어 테스트에 100ms 기다림을 넣음 → 30번 반복 실패 0, **ctest 58/58**
-  - "diff 승인" (2026-12-07) → Claude가 App.h/.cpp/AppMessages.cpp 적용(확인한 사본과 동일). 첫 빌드에서 `underlay_core.lib` LNK1235(기호 테이블 손상 — 빌드 두 개가 겹친 것으로 보임) → lib 지우고 다시 빌드 → 경고 0, **ctest 58/58**. F5 수동 확인 통과 (2026-12-07, 사용자 확인): main.hlsl 저장 → 바로 반영, 오타 → 이전 화면 유지, 고치면 다시 반영, "다음 배경" 뒤 감시 폴더 바뀜. 시험으로 고친 셰이더는 원래대로 → **단위 5 완료**
-- docs/spec/questions.md 의 남은 질문(Q4~Q6)에 답하기
+  - "diff 승인" (2026-12-07) → Claude가 App.h/.cpp/AppMessages.cpp 적용(확인한 사본과 동일). 첫 빌드에서 `underlay_core.lib` LNK1235(기호 테이블 손상 — 빌드 두 개가 겹친 것으로 보임) → lib 지우고 다시 빌드 → 경고 0, **ctest 58/58**. F5 수동 확인 통과 (2026-12-07, 사용자 확인): main.hlsl 저장 → 바로 반영, 오타 → 이전 화면 유지, 고치면 다시 반영, "다음 배경" 뒤 감시 폴더 바뀜. 시험으로 고친 셰이더는 원래대로 → **단위 5 완료**, 커밋 0ced8cb
+- Phase 3 단위 6 제시함 (2026-12-07): [19/20] render/DebugOverlay.h(25), [20/20] render/DebugOverlay.cpp(61) + RenderThread.cpp diff(오버레이를 장치 뒤에 만들고, 주 모니터에만 배경 위에 덧그림)
+  - Claude: vcpkg.json에 `imgui[dx11-binding]`(계획에서 승인됨, 설치된 버전 1.93.0, 정적 라이브러리). 작성 완료 뒤 CMake(`find_package(imgui)`, render 목록에 DebugOverlay, render가 `imgui::imgui` PRIVATE 링크)
+  - 결정: 오류 상자는 **오른쪽 위**(아이콘이 왼쪽 위부터 채워지고 오버레이보다 위에 그려져서), 내장 벡터 글꼴 20px(영문·숫자만 — 한글 제목은 깨짐, 백로그), 오류가 없으면 ImGui 프레임을 아예 건너뜀
+  - 사본 확인: 앱 전체 컴파일·링크 경고 0. 화면 밖 프로브(진짜 ShaderWallpaper + DebugOverlay, D3D 디버그 레이어): aurora → 세미콜론 뺀 사본 불러오기 실패 → 이전 화면 유지 + 오른쪽 위에 `main.hlsl(6,5): error X3000` 상자 확인
+  - 작성 완료 (2026-12-08): DebugOverlay.h 코드 차이 없음(주석 생략, Draw 선언 한 줄). DebugOverlay.cpp 3줄 `imhui_impl_dx11.h`, 18·49줄 `ImGui_ImplDx11_`(대소문자), 38줄 `SetNextWindowSize` 중복으로 `SetNextWindowBgAlpha` 빠짐 → "고쳐줘"로 Claude가 수정. Claude가 CMake 적용(`find_package(imgui)`, render 목록, `imgui::imgui` PRIVATE) → 빌드 경고 0, ctest 58/58
+  - "diff 승인" (2026-12-08) → Claude가 RenderThread.cpp 적용(확인한 사본과 동일) → 빌드 경고 0, **ctest 58/58**. F5 수동 확인 통과 (2026-12-08, 사용자 확인): main.hlsl 오타 저장 → 주 모니터 오른쪽 위 오류 상자 + 이전 화면 유지, 고치고 저장 → 상자 사라지고 바로 반영 → **단위 6 완료**
 
 ## Phase 2 진행 기록
 - Phase 2 실행 계획 **승인** (2026-11-30): 직접 칠 19파일, 단위 8개. 결정 5개 모두 추천안 — 1) 트레이 "일시정지" 켬(단위 5) 2) MonitorWindow가 넘겨받으면 MainWindow 삭제(직전에 다시 확인) 3) 박자 방식은 실행 인자 `--pacing=vsync|primary|timer` 4) 기본 어댑터 + 로그 5) 테스트 기대값은 계획의 경우·숫자 그대로
@@ -211,3 +230,5 @@ Phase 2 (Direct3D와 멀티 모니터) — 2026-11-30 승인, 2026-12-02 **완�
 - 모니터별 박자(대기 가능 스왑체인 또는 모니터별 렌더 스레드) — ADR 005의 다시 검토할 조건
 - Release 빌드에서 CPU% 다시 재기 (ADR 005 측정은 Debug + 디버그 레이어)
 - Main.cpp `ParsePacing`은 순수 로직인데 테스트가 없음 — 설정이 들어오는 Phase에서 옮기며 테스트
+
+- 오류 오버레이 글꼴이 영문·숫자만 — 한글 패키지 제목이 깨짐. 맑은 고딕을 필요한 글자만 넣어 쓰기(시작 시간 확인)

@@ -66,3 +66,5 @@
 | 2026-12-04 | BE/src/library/PackageLoader.cpp | 74 | `std::error_code`로 예외 없이 파일 시스템 다루기, `directory_iterator::increment(ec)`, `std::ranges::sort`, 람다 참조 캡처 `[&folder]`, `std::move(*optional)`로 값 꺼내기 (차이 없음) |
 | 2026-12-07 | BE/src/core/FileWatcher.h | 21 | 스레드·핸들의 주인이라 복사 금지(`= delete`), 스레드가 쓰는 멤버보다 `std::thread`를 뒤에 선언 (주석 생략, 코드 차이 없음) |
 | 2026-12-07 | BE/src/core/FileWatcher.cpp | 67 | `OVERLAPPED` 비동기 I/O, `WaitForMultipleObjects`로 멈춤·변경 둘 중 먼저 오는 것 기다리기, `CancelIoEx` 뒤 버퍼를 놓을 때까지 기다리기, 다른 스레드에서 `PostMessageW`, `INVALID_HANDLE_VALUE`와 `nullptr` 실패 값 구분 (줄바꿈만 다름) |
+| 2026-12-08 | BE/src/render/DebugOverlay.h | 16 | 헤더에는 `<d3d11.h>`만 두고 ImGui는 .cpp에서만 include(링크도 PRIVATE), 빌린 포인터 멤버(`context_`)는 주인을 주석으로 밝히기 (주석 생략, 한 줄로 합친 선언, 코드 차이 없음) |
+| 2026-12-08 | BE/src/render/DebugOverlay.cpp | 52 | 즉시 모드 UI(매 프레임 `NewFrame`→`Begin`…`End`→`Render`→`RenderDrawData`), 던지는 생성자는 소멸자가 안 불리므로 직접 정리, 형식 문자열에 남의 글을 넣지 않기(`"%s"`), 피벗 `ImVec2(1,0)`로 오른쪽 위 고정 (3줄 `imhui` 오타·18·49줄 `Dx11` 대소문자 → 빌드 오류감, 38줄 `SetNextWindowSize` 중복으로 `SetNextWindowBgAlpha` 빠짐 → "고쳐줘"로 수정) |

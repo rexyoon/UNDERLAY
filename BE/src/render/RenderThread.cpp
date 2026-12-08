@@ -7,6 +7,7 @@
 #include <utility>
 #include "core/Paths.h"
 #include "monitor/VirtualScreen.h"
+#include "render/DebugOverlay.h"
 #include "render/Device.h"
 #include "render/FullscreenPass.h"
 #include "render/SwapTarget.h"
@@ -62,6 +63,7 @@ void RenderThread::Run(std::vector<AddTarget> initial, std::optional<LoadWallpap
         const std::filesystem::path shaders = core::ShaderDir();
         const FullscreenPass pass(device.Get(), shaders / L"fullscreen_vs.hlsl");
         const wallpaper::RenderContext context{device.Get(), device.Context(), &pass, shaders};
+        DebugOverlay overlay(device.Get(), device.Context());  // 장치보다 뒤에 선언 = 장치보다 먼저 사라진다
         LoadWallpaper current = wallpaper ? std::move(*wallpaper) : TestPattern();
         std::vector<Screen> screens;
         size_t primary = 0;  // 주 모니터의 screens 번호
@@ -158,6 +160,10 @@ void RenderThread::Run(std::vector<AddTarget> initial, std::optional<LoadWallpap
                 input.cursorV = uv.v;
                 s.wallpaper->Update(input);
                 s.wallpaper->Draw(s.swap.Target());
+                if (i == primary) {  // 오류 상자는 주 모니터에만 (모든 모니터의 오류가 같다)
+                    overlay.Draw(s.swap.Target(), s.swap.Width(), s.swap.Height(), current.package.title,
+                                 s.wallpaper->Error(), input.deltaSeconds);
+                }
                 // Present(1) = 다음 수직 동기까지 기다렸다가 화면에 낸다 (그 모니터의 주사율로 박자가 맞는다)
                 const bool waitVsync = pacing == Pacing::kVsync || (pacing == Pacing::kPrimary && i == primary);
                 s.swap.Present(waitVsync ? 1 : 0);
